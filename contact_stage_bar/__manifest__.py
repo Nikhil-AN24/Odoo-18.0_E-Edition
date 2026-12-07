@@ -1,6 +1,6 @@
 {
     "name": "Contacts Stage Bar",
-    "version": "18.0.1.7.21",
+    "version": "18.0.1.7.22",
     "sequence": -100,
     "category": "Contacts",
     "summary": "Add status bar stages to Contacts form and Kanban views",
@@ -73,6 +73,7 @@
         "views/lgd_dispatch_menus.xml",
         "views/lgd_doc_series_views.xml",
         "report/sale_report_inherit.xml",
+        "report/purchase_report_inherit.xml",
         "views/account_move_views.xml",
         "views/login_logo.xml",
         "views/crm_team_views.xml",
