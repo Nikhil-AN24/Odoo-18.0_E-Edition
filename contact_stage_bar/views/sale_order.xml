@@ -278,7 +278,9 @@
                      order there is no dollar figure to convert and the field
                      would be noise. -->
                 <field name="lgd_show_usd_rate" invisible="1"/>
-                <field name="lgd_usd_rate" readonly="1"
+                <!-- Editable until any line reaches Payment Completed. -->
+                <field name="lgd_usd_rate_locked" invisible="1"/>
+                <field name="lgd_usd_rate" readonly="lgd_usd_rate_locked"
                        invisible="not lgd_show_usd_rate"/>
                 <field name="lgd_payment_terms"
                        readonly="state not in ('draft', 'sent')"/>

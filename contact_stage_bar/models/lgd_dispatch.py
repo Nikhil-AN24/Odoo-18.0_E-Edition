@@ -1206,6 +1206,10 @@ class SaleOrder(models.Model):
              "the chatter. Zero means no rate is configured for this "
              "company yet: type the rate in.")
     lgd_show_usd_rate = fields.Boolean(compute='_compute_lgd_show_usd_rate')
+    # The rate stays editable until the first line is paid: once any line
+    # reaches Payment Completed (or a later stage), money has been received
+    # at that rate and it is frozen. Enforced in sale.order.write() too.
+    lgd_usd_rate_locked = fields.Boolean(compute='_compute_lgd_usd_rate_locked')
     lgd_inr_rate = fields.Float(
         string="Current ₹ Rate", digits=(16, 10), readonly=True, copy=False)
 
@@ -1222,6 +1226,19 @@ class SaleOrder(models.Model):
             # TO, and the rate could only ever read 1.0000.
             order.lgd_show_usd_rate = bool(
                 usd and target and order.currency_id == usd and target != usd)
+
+    # Payment Completed and every stage that can only come after it.
+    _LGD_USD_RATE_LOCK_STATUSES = frozenset({
+        'payment_completed', 'dispatched', 're_dispatched',
+        'return_of_order', 'delivered', 'order_completed',
+    })
+
+    @api.depends('order_line.availability_status')
+    def _compute_lgd_usd_rate_locked(self):
+        for order in self:
+            order.lgd_usd_rate_locked = any(
+                status in self._LGD_USD_RATE_LOCK_STATUSES
+                for status in order.order_line.mapped('availability_status'))
 
     @api.depends('company_id', 'currency_id')
     def _compute_lgd_usd_rate(self):
