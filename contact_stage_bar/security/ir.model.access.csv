@@ -94,3 +94,4 @@ access_lgd_line_bulk_wizard_superadmin,lgd.line.bulk.wizard.superadmin,model_lgd
 access_lgd_line_bulk_wizard_system,lgd.line.bulk.wizard.system,model_lgd_line_bulk_wizard,base.group_system,1,1,1,1
 access_crm_team_lgd_superadmin,crm.team lgd superadmin,sales_team.model_crm_team,contact_stage_bar.group_lgd_superadmin,1,1,1,1
 access_crm_team_member_lgd_superadmin,crm.team.member lgd superadmin,sales_team.model_crm_team_member,contact_stage_bar.group_lgd_superadmin,1,1,1,1
+access_lgd_list_layout,lgd.list.layout,model_lgd_list_layout,base.group_user,1,1,1,1
