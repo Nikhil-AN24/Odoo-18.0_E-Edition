@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Column picker for lists with a per-user layout (lgd_list_layout.js):
+         every column, in the user's order, draggable, plus a reset entry.
+         Other lists keep Odoo's own picker. -->
+    <t t-inherit="web.ListRenderer" t-inherit-mode="extension">
+        <xpath expr="//t[@t-foreach='optionalFieldGroups']" position="attributes">
+            <attribute name="t-if">!lgdLayoutKey</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='optionalFieldGroups']" position="before">
+            <t t-if="lgdLayoutKey">
+                <div class="o_lgd_col_hint text-muted small px-3 pb-1">Drag to rearrange columns</div>
+                <div class="o_lgd_col_list">
+                    <t t-foreach="lgdColumnItems" t-as="item" t-key="item.name">
+                        <div class="o_lgd_col_item dropdown-item d-flex align-items-center gap-1"
+                             draggable="true"
+                             t-att-data-name="item.name"
+                             t-on-dragstart="(ev) => this.lgdOnDragStart(ev, item.name)"
+                             t-on-dragover="(ev) => this.lgdOnDragOver(ev, item.name)"
+                             t-on-dragleave="(ev) => this.lgdOnDragLeave(ev)"
+                             t-on-drop="(ev) => this.lgdOnDrop(ev, item.name)"
+                             t-on-dragend="(ev) => this.lgdOnDragEnd(ev)">
+                            <i class="o_lgd_col_handle oi oi-draggable text-muted" title="Drag to rearrange"/>
+                            <CheckBox
+                                onChange="() => this.toggleOptionalField(item.name)"
+                                value="item.value"
+                                disabled="!item.optional"
+                                name="item.name"
+                            >
+                                <span class="d-flex align-items-center"><span class="text-truncate" t-esc="item.label"/><span class="ps-1" t-if="env.debug" t-esc="' (' + item.name + ')'"/></span>
+                            </CheckBox>
+                        </div>
+                    </t>
+                </div>
+                <div role="separator" class="dropdown-divider"/>
+                <div class="o_lgd_col_reset dropdown-item" role="menuitem"
+                     t-on-click="() => this.lgdResetLayout()">
+                    <i class="fa fa-undo me-2"/>Reset columns to default
+                </div>
+            </t>
+        </xpath>
+    </t>
+
+    <!-- Same change for the section-and-note list the sale order lines use.
+         Odoo 18 passes a parent's extensions only to child templates
+         registered after them, and this one loads before this module. -->
+    <t t-inherit="account.sectionAndNoteListRenderer" t-inherit-mode="extension">
+        <xpath expr="//t[@t-foreach='optionalFieldGroups']" position="attributes">
+            <attribute name="t-if">!lgdLayoutKey</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='optionalFieldGroups']" position="before">
+            <t t-if="lgdLayoutKey">
+                <div class="o_lgd_col_hint text-muted small px-3 pb-1">Drag to rearrange columns</div>
+                <div class="o_lgd_col_list">
+                    <t t-foreach="lgdColumnItems" t-as="item" t-key="item.name">
+                        <div class="o_lgd_col_item dropdown-item d-flex align-items-center gap-1"
+                             draggable="true"
+                             t-att-data-name="item.name"
+                             t-on-dragstart="(ev) => this.lgdOnDragStart(ev, item.name)"
+                             t-on-dragover="(ev) => this.lgdOnDragOver(ev, item.name)"
+                             t-on-dragleave="(ev) => this.lgdOnDragLeave(ev)"
+                             t-on-drop="(ev) => this.lgdOnDrop(ev, item.name)"
+                             t-on-dragend="(ev) => this.lgdOnDragEnd(ev)">
+                            <i class="o_lgd_col_handle oi oi-draggable text-muted" title="Drag to rearrange"/>
+                            <CheckBox
+                                onChange="() => this.toggleOptionalField(item.name)"
+                                value="item.value"
+                                disabled="!item.optional"
+                                name="item.name"
+                            >
+                                <span class="d-flex align-items-center"><span class="text-truncate" t-esc="item.label"/><span class="ps-1" t-if="env.debug" t-esc="' (' + item.name + ')'"/></span>
+                            </CheckBox>
+                        </div>
+                    </t>
+                </div>
+                <div role="separator" class="dropdown-divider"/>
+                <div class="o_lgd_col_reset dropdown-item" role="menuitem"
+                     t-on-click="() => this.lgdResetLayout()">
+                    <i class="fa fa-undo me-2"/>Reset columns to default
+                </div>
+            </t>
+        </xpath>
+    </t>
+
+</templates>

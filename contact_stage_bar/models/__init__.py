@@ -38,3 +38,4 @@ from . import lgd_buyer_converted
 from . import lgd_replacement_push
 from . import lgd_payment_state
 from . import account_fiscal_position
+from . import lgd_list_layout

@@ -1,0 +1,17 @@
+/* Column picker with a per-user layout (lgd_list_layout.js). */
+.o_lgd_col_item {
+    cursor: grab;
+    user-select: none;
+}
+.o_lgd_col_item.o_lgd_dragging {
+    opacity: 0.4;
+}
+.o_lgd_col_item.o_lgd_drop_before {
+    box-shadow: inset 0 2px 0 0 var(--bs-primary, #714b67);
+}
+.o_lgd_col_item.o_lgd_drop_after {
+    box-shadow: inset 0 -2px 0 0 var(--bs-primary, #714b67);
+}
+.o_lgd_col_handle {
+    cursor: grab;
+}
