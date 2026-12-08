@@ -380,6 +380,8 @@
                     <field name="lgd_can_edit_product_specs" invisible="1"/>
                     <field name="rfq_currency_id" invisible="1"/>
                     <field name="lgd_price_display_currency_id" invisible="1"/>
+                    <field name="lgd_show_sales_tab" invisible="1"/>
+                    <field name="lgd_show_purchase_tab" invisible="1"/>
                     <notebook>
                         <page string="General Information" name="general_information">
                             <group>
@@ -431,17 +433,17 @@
                                 </group>
                             </group>
                         </page>
-                        <!-- Sales figures — hidden from Procurement. -->
+                        <!-- Sales figures — hidden from Procurement-only users -->
                         <page string="Sales" name="sales"
-                              groups="!contact_stage_bar.group_lgd_procurement">
+                              invisible="not lgd_show_sales_tab">
                             <group>
                                 <field name="sales_price_per_carat"/>
                                 <field name="sales_price_per_stone"/>
                             </group>
                         </page>
-                        <!-- Procurement figures — hidden from Sales. -->
+                        <!-- Procurement figures — hidden from Sales-only users -->
                         <page string="Purchase" name="purchase"
-                              groups="!contact_stage_bar.group_lgd_sales">
+                              invisible="not lgd_show_purchase_tab">
                             <group>
                                 <field name="vendor_id" readonly="not can_edit_vendor"/>
                                 <field name="procurement_price_per_carat" readonly="not can_edit_vendor"/>
@@ -466,6 +468,8 @@
                 <sheet>
                     <field name="rfq_currency_id" invisible="1"/>
                     <field name="lgd_price_display_currency_id" invisible="1"/>
+                    <field name="lgd_show_sales_tab" invisible="1"/>
+                    <field name="lgd_show_purchase_tab" invisible="1"/>
                     <notebook>
                         <page string="General Information" name="general_information">
                             <group>
@@ -500,17 +504,17 @@
                                 </group>
                             </group>
                         </page>
-                        <!-- Sales figures — hidden from Procurement. -->
+                        <!-- Sales figures — hidden from Procurement-only users-->
                         <page string="Sales" name="sales"
-                              groups="!contact_stage_bar.group_lgd_procurement">
+                              invisible="not lgd_show_sales_tab">
                             <group>
                                 <field name="sales_price_per_carat"/>
                                 <field name="sales_price_per_stone"/>
                             </group>
                         </page>
-                        <!-- Procurement figures — hidden from Sales. -->
+                        <!-- Procurement figures — hidden from Sales-only users-->
                         <page string="Purchase" name="purchase"
-                              groups="!contact_stage_bar.group_lgd_sales">
+                              invisible="not lgd_show_purchase_tab">
                             <group>
                                 <field name="vendor_id"/>
                                 <field name="procurement_price_per_carat"/>

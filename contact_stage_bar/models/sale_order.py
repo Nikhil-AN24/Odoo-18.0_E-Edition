@@ -3058,23 +3058,20 @@ class SaleOrder(models.Model):
                     "on a Sale Order. Blocked fields: %s"
                 ) % ', '.join(sorted(bad)))
 
-        # ── Current $ Rate is a record, not an input ──────────────────────────
+        # ── Current $ Rate: editable until the first line is paid ─────────────
         if 'lgd_usd_rate' in vals:
             new_rate = float(vals.get('lgd_usd_rate') or 0.0)
             for order in self:
                 current = order.lgd_usd_rate or 0.0
-                if not current:
+                if not current or not order.lgd_usd_rate_locked:
                     continue
                 if float_compare(current, new_rate, precision_digits=4) != 0:
                     raise UserError(_(
                         "The Current $ Rate on %(order)s cannot be changed: "
                         "this order is priced at %(rate).4f.\n\n"
-                        "It is locked for every user group, because the order, "
-                        "its invoice and the value reported to the website were "
-                        "all derived from that rate. The rate is set once - "
-                        "from the Customer RFQ for an offline order, or from "
-                        "the platform for a website order - and not edited "
-                        "afterwards."
+                        "It is locked because at least one of its lines has "
+                        "reached Payment Completed, and the payment was taken "
+                        "at that rate."
                     ) % {'order': order.name, 'rate': current})
 
         in_compute_ctx = self.env.context.get('_in_compute_augmont_status', False)

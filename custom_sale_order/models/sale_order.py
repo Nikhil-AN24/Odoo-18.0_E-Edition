@@ -52,6 +52,19 @@ class SaleOrder(models.Model):
 class SaleOrderLine(models.Model):
     _inherit = 'sale.order.line'
 
+    lgd_show_sales_tab = fields.Boolean(compute='_compute_lgd_popup_tabs')
+    lgd_show_purchase_tab = fields.Boolean(compute='_compute_lgd_popup_tabs')
+
+    @api.depends_context('uid')
+    def _compute_lgd_popup_tabs(self):
+        user = self.env.user
+        is_sales = user.has_group('contact_stage_bar.group_lgd_sales')
+        is_procurement = user.has_group('contact_stage_bar.group_lgd_procurement')
+        sees_all = (user.has_group('base.group_system')
+                    or user.has_group('contact_stage_bar.group_lgd_superadmin'))
+        self.lgd_show_sales_tab = sees_all or is_sales or not is_procurement
+        self.lgd_show_purchase_tab = sees_all or is_procurement or not is_sales
+
     # ── RFQ-derived pricing, surfaced on the (offline) Sale Order lines ──────
     # Offline orders are raised from a Customer RFQ, which holds the pricing the
     # salesperson worked with. These read straight from that RFQ via the
