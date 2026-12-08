@@ -32,7 +32,8 @@ class MailMessage(models.Model):
     lgd_is_price_audit = fields.Boolean(
         string='Price Audit Entry', default=False, index=True, copy=False,
         help="Marks a chatter entry that records a change to Availability, "
-             "Procurement Price/carat or Vendor Company. The record rule "
+             "Procurement Price/carat or Vendor Company, or a purchase order "
+             "raised on confirmation. The record rule "
              "lgd_mail_message_price_audit_rule hides these from Sales.")
 
     @api.model_create_multi

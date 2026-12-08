@@ -1334,9 +1334,13 @@ class SaleOrder(models.Model):
             discount, days = po_line._get_vendor_terms(vendor)
             po_line.write({'discount_percent': discount, 'payment_days': days})
         for vendor_id, po in po_by_vendor.items():
-            self.message_post(body=_(
-                "Purchase order %(po)s raised to %(vendor)s on confirmation.",
-                po=po.name, vendor=po.partner_id.display_name))
+            # No vendor name, and the entry is hidden from the Sales roles
+            # (lgd_mail_message_price_audit_rule): Sales must not learn which vendor supplies the stones.
+            message = self.message_post(body=_(
+                "Purchase order %(po)s raised.", po=po.name))
+            if message:
+                # sudo: the confirming user may be in a Sales role, and the rule would stop them flagging their own entry.
+                message.sudo().write({'lgd_is_price_audit': True})
 
     def action_mark_not_available(self):
         """
