@@ -3393,23 +3393,49 @@ class SaleOrder(models.Model):
         action_vals['domain'] = domain
         return action_vals
 
+    # Roles that do not see Expiration or the order date on the order form.
+    _LGD_HIDE_ORDER_DATES_GROUPS = (
+        'contact_stage_bar.group_lgd_procurement',
+        'contact_stage_bar.group_lgd_procurement_manager',
+        'contact_stage_bar.group_lgd_sales',
+        'contact_stage_bar.group_lgd_sales_manager',
+        'contact_stage_bar.group_lgd_regional_sales_head',
+        'contact_stage_bar.group_lgd_superadmin',
+    )
+
     @api.model
     def get_view(self, view_id=None, view_type='form', **options):
         result = super().get_view(view_id, view_type, **options)
         if view_type != 'form':
             return result
         user = self.env.user
-        if (user.has_group('contact_stage_bar.group_lgd_procurement')
-                and not user.has_group('contact_stage_bar.group_lgd_sales')
-                and not user.has_group('base.group_system')):
-            arch = etree.fromstring(result['arch'])
+        procurement_only = (
+            user.has_group('contact_stage_bar.group_lgd_procurement')
+            and not user.has_group('contact_stage_bar.group_lgd_sales')
+            and not user.has_group('base.group_system'))
+        hide_dates = any(user.has_group(group)
+                         for group in self._LGD_HIDE_ORDER_DATES_GROUPS)
+        if not (procurement_only or hide_dates):
+            return result
+        arch = etree.fromstring(result['arch'])
+        if procurement_only:
             chatters = arch.xpath('//chatter')
             for node in chatters:
                 node.getparent().remove(node)
             if chatters:
                 arch.set('class', ' '.join(
                     filter(None, [arch.get('class'), 'o_lgd_form_full_width'])))
-                result['arch'] = etree.tostring(arch, encoding='unicode')
+        if hide_dates:
+            # Hide Expiration and the order date (labelled Quotation Date or
+            # Order Date by state). Invisible, not removed, so modifiers that read these fields still work.
+            for node in arch.xpath(
+                    "//field[@name='validity_date' or @name='date_order'][not(ancestor::field)]"
+                    " | //label[@for='validity_date' or @for='date_order'][not(ancestor::field)]"):
+                node.set('invisible', '1')
+                parent = node.getparent()
+                if node.tag == 'label' and 'o_td_label' in (parent.get('class') or ''):
+                    parent.set('invisible', '1')
+        result['arch'] = etree.tostring(arch, encoding='unicode')
         return result
 
 class SaleOrderCancelInherited(models.TransientModel):
