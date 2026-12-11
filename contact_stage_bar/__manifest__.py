@@ -86,6 +86,7 @@
         'data/igi_config.xml',
         'data/lgd_dispatch_cron.xml',
         'data/res_country_state_bahrain.xml',
+        "views/home_menu_apps.xml",
     ],
     'assets': {
         'web.assets_backend': [

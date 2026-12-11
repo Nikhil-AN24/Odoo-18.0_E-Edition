@@ -6,7 +6,7 @@
         <record id="menu_lgd_dispatch_root" model="ir.ui.menu">
             <field name="name">Dispatch</field>
             <field name="parent_id" eval="False"/>
-            <field name="sequence">7</field>
+            <!-- Home-screen position: _LGD_APP_ORDER in models/ir_ui_menu.py -->
             <field name="web_icon">contact_stage_bar,static/description/dispatch_icon.png</field>
             <field name="groups_id" eval="[(6, 0, [
                 ref('contact_stage_bar.group_lgd_shipment'),

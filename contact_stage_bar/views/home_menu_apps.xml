@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Home-screen apps (Operations feedback, Dec 2026). Last in the
+         manifest so every app root above already exists when these run,
+         including on a fresh install. Both run on every upgrade. -->
+
+    <!-- Sales, Procurement, Logistics, Quality Control, Inventory,
+         Dispatch, Accounting first, in that order. -->
+    <function model="ir.ui.menu" name="_lgd_set_app_order"/>
+
+    <!-- Hide the hand-made "Margins" app icon. -->
+    <function model="ir.ui.menu" name="_lgd_hide_margins_app"/>
+</odoo>

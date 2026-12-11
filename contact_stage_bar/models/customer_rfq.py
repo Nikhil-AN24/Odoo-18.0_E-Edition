@@ -1091,6 +1091,27 @@ class CustomerRfq(models.Model):
                     "These fields are mandatory on a Customer RFQ: %s."
                 ) % ', '.join(missing))
 
+    @api.constrains('stone_certification_type', 'cut_grade_ids',
+                    'polish_grade_ids', 'symmetry_grade_ids')
+    def _check_cut_polish_symmetry(self):
+        """A Certified RFQ needs at least one grade ticked under each of Cut,
+        Polish & Symmetry. The section is hidden for Non-Certified stones, so they are not checked."""
+        for rec in self:
+            if rec.stone_certification_type != 'certified':
+                continue
+            missing = []
+            if not rec.cut_grade_ids:
+                missing.append(_('Cut'))
+            if not rec.polish_grade_ids:
+                missing.append(_('Polish'))
+            if not rec.symmetry_grade_ids:
+                missing.append(_('Symmetry'))
+            if missing:
+                raise ValidationError(_(
+                    "Cut, polish & symmetry: tick at least one grade under "
+                    "each of Cut, Polish and Symmetry. Missing: %s."
+                ) % ', '.join(missing))
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:

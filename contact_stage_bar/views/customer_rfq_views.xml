@@ -475,7 +475,7 @@ action = action_vals
     <record id="menu_sales_3" model="ir.ui.menu">
         <field name="name">Sales</field>
         <field name="parent_id" eval="False"/>
-        <field name="sequence">2</field>
+        <!-- Home-screen position: _LGD_APP_ORDER in models/ir_ui_menu.py -->
         <field name="action" ref="contact_stage_bar.action_dynamic_sales_orders"/>
         <field name="web_icon">contact_stage_bar,static/description/icon.png</field>
         <field name="active" eval="True"/>

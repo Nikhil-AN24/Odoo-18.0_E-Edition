@@ -33,7 +33,8 @@
     <record id="menu_lgd_inventory" model="ir.ui.menu">
         <field name="name">LGD Inventory</field>
         <field name="parent_id" ref="stock.menu_stock_root"/>
-        <field name="sequence">20</field>
+        <!-- First in the Inventory menu bar, LGD Inventory > Awaiting Acceptance. -->
+        <field name="sequence">-1</field>
         <field name="action" eval="False"/>
     </record>
 </odoo>
