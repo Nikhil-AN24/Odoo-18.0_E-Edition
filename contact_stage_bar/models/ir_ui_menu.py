@@ -8,23 +8,43 @@ class IrUiMenuHideSaleExtras(models.Model):
     _inherit = 'ir.ui.menu'
     _LGD_STALE_UI_ROOTS = ('Orders', 'Margins')
 
+    _LGD_APP_ORDER = (
+        'contact_stage_bar.menu_sales_3',             # Sales
+        'purchase.menu_purchase_root',                # Procurement
+        'contact_stage_bar.menu_lgd_logistics_root',  # Logistics
+        'contact_stage_bar.menu_lgd_qc_root',         # Quality Control
+        'stock.menu_stock_root',                      # Inventory
+        'contact_stage_bar.menu_lgd_dispatch_root',   # Dispatch
+        'accountant.menu_accounting',                 # Accounting
+        'mail.menu_root_discuss',                     # Discuss
+    )
+
+    @api.model
+    def _lgd_set_app_order(self):
+        """Put the home-screen apps in _LGD_APP_ORDER. Runs on every upgrade."""
+        for sequence, xmlid in enumerate(self._LGD_APP_ORDER, start=1):
+            menu = self.env.ref(xmlid, raise_if_not_found=False)
+            if menu and menu.sequence != sequence:
+                menu.sudo().write({'sequence': sequence})
+
+    @api.model
+    def _lgd_hide_margins_app(self):
+        roots = self.sudo().with_context(**{'ir.ui.menu.full_list': True}).search([
+            ('parent_id', '=', False),
+            ('name', '=', 'Margins'),
+        ])
+        owned = set(self.env['ir.model.data'].sudo().search([
+            ('model', '=', 'ir.ui.menu'),
+            ('res_id', 'in', roots.ids),
+        ]).mapped('res_id'))
+        hand_made = roots.filtered(lambda menu: menu.id not in owned)
+        if hand_made:
+            _logger.info("Archiving hand-made Margins root menu(s): %s",
+                         hand_made.ids)
+            hand_made.write({'active': False})
+
     @api.model
     def _lgd_remove_stale_ui_menus(self, names=None):
-        """Delete hand-made root menus that duplicate the real ones.
-
-        Deliberately conservative — a menu is only removed when all four hold:
-
-        * it is a root menu (no parent);
-        * its name is in the list, defaulting to _LGD_STALE_UI_ROOTS;
-        * **no module owns it** (no ir.model.data row), so the real
-          contact_stage_bar roots can never match; and
-        * it has no children, which protects menus still in use such as
-          "Mail Server" and "Amplitude".
-
-        Safe to re-run: a second call finds nothing. Returns how many went.
-        Deleting the menu does not touch the action it pointed at — core's
-        Receipts action stays where the Inventory app uses it.
-        """
         names = list(names or self._LGD_STALE_UI_ROOTS)
         # ir.ui.menu.search_fetch filters every result through a cached set of
         # menus visible to the current user, so a plain search can silently
