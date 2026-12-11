@@ -47,5 +47,8 @@
                   parent="menu_lgd_dispatch_config"
                   action="action_lgd_courier_agent"
                   sequence="1"/>
+
+        <!-- Home-screen app order (_LGD_APP_ORDER). -->
+        <function model="ir.ui.menu" name="_lgd_set_app_order"/>
     </data>
 </odoo>

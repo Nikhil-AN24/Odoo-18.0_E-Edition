@@ -71,4 +71,7 @@
 
     <function model="lgd.margin" name="_setup_singleton"/>
 
+    <!-- Hide the hand-made "Margins" icon from the home screen. -->
+    <function model="ir.ui.menu" name="_lgd_hide_margins_app"/>
+
 </odoo>
