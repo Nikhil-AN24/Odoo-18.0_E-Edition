@@ -12,6 +12,7 @@ import re
 import time
 import psycopg2
 from markupsafe import Markup
+from lxml import etree
 
 import  logging
 _logger = logging.getLogger(__name__)
@@ -3391,6 +3392,25 @@ class SaleOrder(models.Model):
 
         action_vals['domain'] = domain
         return action_vals
+
+    @api.model
+    def get_view(self, view_id=None, view_type='form', **options):
+        result = super().get_view(view_id, view_type, **options)
+        if view_type != 'form':
+            return result
+        user = self.env.user
+        if (user.has_group('contact_stage_bar.group_lgd_procurement')
+                and not user.has_group('contact_stage_bar.group_lgd_sales')
+                and not user.has_group('base.group_system')):
+            arch = etree.fromstring(result['arch'])
+            chatters = arch.xpath('//chatter')
+            for node in chatters:
+                node.getparent().remove(node)
+            if chatters:
+                arch.set('class', ' '.join(
+                    filter(None, [arch.get('class'), 'o_lgd_form_full_width'])))
+                result['arch'] = etree.tostring(arch, encoding='unicode')
+        return result
 
 class SaleOrderCancelInherited(models.TransientModel):
     _inherit = 'sale.order.cancel'

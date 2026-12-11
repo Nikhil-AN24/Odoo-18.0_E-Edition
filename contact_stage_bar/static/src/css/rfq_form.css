@@ -42,3 +42,10 @@
     background-color: #E8720C !important;
     color: #FFFFFF !important;
 }
+
+/* Order form for Procurement-only users: sale.order get_view removes the
+   chatter and adds o_lgd_form_full_width. Lift Odoo's 1534px sheet limit
+   so the form fills the space the chatter used to take. */
+.o_form_view.o_lgd_form_full_width .o_form_sheet_bg {
+    max-width: none;
+}
