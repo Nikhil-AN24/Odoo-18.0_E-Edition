@@ -169,8 +169,8 @@
                                            readonly="not can_edit_availability"
                                            column_invisible="parent.state == 'draft'"/>
 
-                                    <!-- Quantity: visible always so the user can see the
-                                         per-stone breakdown (each expanded row is qty=1). -->
+                                    <!-- Quantity: always 1 - one stone, or one Quantity & Size
+                                         row of a Non-Certified RFQ as a whole parcel. -->
                                     <field name="product_uom_qty" string="Quantity"/>
                                     <field name="carat_weight" column_invisible="True"/>
                                     <field name="shapes" readonly="1" column_invisible="parent.state == 'draft'"/>
@@ -359,6 +359,20 @@
                 <field name="procurement_price_per_carat" string="Procurement Price/carat"
                        readonly="not can_edit_vendor" optional="show"
                        column_invisible="parent.order_source != 'offline'"/>
+            </xpath>
+
+            <!-- Measurement beside Carat on parcel (melee) lines, in both lists. -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='lgd_melee_size']" position="before">
+                <field name="lgd_parcel_measurement" string="Measurement"
+                       optional="show"
+                       column_invisible="not parent.lgd_has_melee_lines"
+                       invisible="line_type != 'melee'"/>
+            </xpath>
+            <xpath expr="//field[@name='procurement_line_ids']/list/field[@name='lgd_melee_size']" position="before">
+                <field name="lgd_parcel_measurement" string="Measurement"
+                       optional="show"
+                       column_invisible="not parent.lgd_has_melee_lines"
+                       invisible="line_type != 'melee'"/>
             </xpath>
         </field>
     </record>

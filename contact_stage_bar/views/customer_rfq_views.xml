@@ -259,7 +259,7 @@
                                        readonly="not parent.different_prices"
                                        groups="base.group_system,contact_stage_bar.group_lgd_procurement,contact_stage_bar.group_lgd_procurement_manager"/>
                                 <field name="quantity"/>
-                                <field name="unit_type" required="1"/>
+                                <field name="unit_type" required="1" width="90px"/>
                                 <field name="pieces_count" readonly="unit_type == 'pieces'"/>
                                 <field name="carat_total" readonly="unit_type != 'pieces'"/>
                                 <field name="description"/>
@@ -287,7 +287,7 @@
                                        readonly="not parent.different_prices"
                                        groups="base.group_system,contact_stage_bar.group_lgd_procurement,contact_stage_bar.group_lgd_procurement_manager"/>
                                 <field name="quantity" readonly="1"/>
-                                <field name="unit_type" readonly="1"/>
+                                <field name="unit_type" readonly="1" width="90px"/>
                                 <field name="pieces_count" readonly="1"/>
                                 <field name="carat_total" readonly="1"/>
                                 <field name="description" readonly="1"/>

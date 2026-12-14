@@ -4339,7 +4339,7 @@ class SaleOrderLine(models.Model):
         string="Quantity (ct)", digits=(16, 3),
         compute='_compute_lgd_qty_pieces')
     lgd_melee_size = fields.Float(
-        string="Size", digits=(16, 3),
+        string="Carat", digits=(16, 3),
         compute='_compute_lgd_qty_pieces')
     lgd_pieces = fields.Integer(
         string="Pieces", compute='_compute_lgd_qty_pieces')
