@@ -508,9 +508,10 @@ class SaleOrder(models.Model):
 
         With `totals` (a grouped size-line parcel) the quantities are the
         whole row's; without it (a legacy melee line with no size line) they
-        stay this line's own. meleeUnit follows the RFQ's own Unit toggle,
-        because that is the unit the buyer actually ordered in - a Pieces RFQ
-        counting carats would reduce the parcel's stock by the wrong amount.
+        stay this line's own. meleeUnit follows the size row's own Unit
+        (the RFQ's old toggle when there is no size row), because that is the
+        unit the buyer actually ordered in - a Pieces row counting carats
+        would reduce the parcel's stock by the wrong amount.
         """
         if totals is None:
             carats = self._lgd_offline_carat(line)
@@ -519,8 +520,13 @@ class SaleOrder(models.Model):
         else:
             carats, pieces = totals['carats'], totals['pieces']
         carats = round(carats, 2)
-        rfq = self._lgd_offline_melee_rfq(line)
-        by_piece = (rfq.unit_type or 'carats') == 'pieces' if rfq else False
+        size_line = ('rfq_size_line_id' in line._fields
+                     and line.rfq_size_line_id)
+        if size_line:
+            by_piece = size_line._lgd_is_pieces()
+        else:
+            rfq = self._lgd_offline_melee_rfq(line)
+            by_piece = (rfq.unit_type or 'carats') == 'pieces' if rfq else False
         return {
             'meleeUnit': 'PIECE' if by_piece else 'CARAT',
             'meleeQty': pieces if by_piece else carats,

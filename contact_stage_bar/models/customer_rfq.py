@@ -1,6 +1,6 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import float_compare
+from odoo.tools import float_compare, float_round
 from .sale_order import LGD_PAYMENT_TERMS
 from markupsafe import Markup
 import json
@@ -63,29 +63,58 @@ class CustomerRfqSizeLine(models.Model):
                              ondelete='cascade', required=True)
     sequence = fields.Integer(default=10)
     quantity = fields.Float(string='Quantity', required=True)
+    # Per row, so one order can mix parcels sold by weight and by count.
+    # Rows that predate it take their RFQ's old Carats/Pieces toggle.
+    unit_type = fields.Selection(
+        [('carats', 'Carats'), ('pieces', 'Pieces')], string='Unit',
+        compute='_compute_unit_type', store=True, readonly=False)
 
     pieces_count = fields.Integer(
         string='Pieces', compute='_compute_pieces_count',
         inverse='_inverse_pieces_count', readonly=False,
-        help="How many stones this row holds. In Pieces mode it is the "
-             "quantity itself. In Carats mode it is suggested as quantity x "
+        help="How many stones this row holds. On a Pieces row it is the "
+             "quantity itself. On a Carats row it is suggested as quantity x "
              "the RFQ's Pieces per Carat (1 ct = 22 pieces); type the real "
              "count to replace the suggestion.")
     carat_total = fields.Float(
         string='Carat', digits=(16, 2), compute='_compute_carat_total',
         inverse='_inverse_carat_total', readonly=False,
-        help="Total carat weight of the stones on this row. In Pieces mode "
+        help="Total carat weight of the stones on this row. On a Pieces row "
              "it is suggested as pieces / the RFQ's Pieces per Carat (22 "
              "pieces = 1 ct); type the real weight to replace the "
              "suggestion.")
 
-    @api.depends('quantity', 'carat_per_piece', 'rfq_id.unit_type',
+    @api.depends('rfq_id')
+    def _compute_unit_type(self):
+        for line in self:
+            if not line.unit_type:
+                line.unit_type = line.rfq_id.unit_type or 'carats'
+
+    def _lgd_is_pieces(self):
+        self.ensure_one()
+        return (self.unit_type or 'carats') == 'pieces'
+
+    def _lgd_row_carat(self):
+        """Carat weight of this row, unrounded (carat_total is cut to 2
+        places): the quantity on a Carats row, pieces x one stone's weight on a Pieces row."""
+        self.ensure_one()
+        qty = self.quantity or 0.0
+        return qty * self._lgd_stone_carat() if self._lgd_is_pieces() else qty
+
+    def _lgd_row_stone_count(self):
+        """Stones this row counts for Sales Price/Stone: the piece count
+        rounded down on a Pieces row, the carats rounded to nearest on a Carats row."""
+        self.ensure_one()
+        qty = self.quantity or 0.0
+        return int(qty) if self._lgd_is_pieces() else int(round(qty))
+
+    @api.depends('quantity', 'carat_per_piece', 'unit_type',
                  'rfq_id.lgd_pieces_per_carat')
     def _compute_pieces_count(self):
         for line in self:
             rfq = line.rfq_id
             qty = line.quantity or 0.0
-            if (rfq.unit_type or 'carats') == 'pieces':
+            if line._lgd_is_pieces():
                 line.pieces_count = int(qty)
             elif line.carat_per_piece:
                 line.pieces_count = int(round(qty / line.carat_per_piece))
@@ -94,28 +123,21 @@ class CustomerRfqSizeLine(models.Model):
                           or rfq._LGD_DEFAULT_PIECES_PER_CARAT)
                 line.pieces_count = int(round(qty * factor))
 
-    # Melee weight per stone depends on its size - 22 a carat is a ~2.2 mm
-    # stone, a 1.3 mm one runs ~100 - so a count or weight typed in is
-    # kept as this row's own Carat/Piece instead of the flat suggestion.
     def _inverse_pieces_count(self):
         for line in self:
-            if ((line.rfq_id.unit_type or 'carats') == 'carats'
+            if (not line._lgd_is_pieces()
                     and line.pieces_count > 0 and line.quantity):
                 line.carat_per_piece = line.quantity / line.pieces_count
 
-    @api.depends('quantity', 'carat_per_piece', 'rfq_id.unit_type',
+    @api.depends('quantity', 'carat_per_piece', 'unit_type',
                  'rfq_id.lgd_pieces_per_carat')
     def _compute_carat_total(self):
         for line in self:
-            qty = line.quantity or 0.0
-            if (line.rfq_id.unit_type or 'carats') == 'pieces':
-                line.carat_total = qty * line._lgd_stone_carat()
-            else:
-                line.carat_total = qty
+            line.carat_total = line._lgd_row_carat()
 
     def _inverse_carat_total(self):
         for line in self:
-            if ((line.rfq_id.unit_type or 'carats') == 'pieces'
+            if (line._lgd_is_pieces()
                     and line.quantity and line.carat_total > 0):
                 line.carat_per_piece = line.carat_total / line.quantity
 
@@ -134,7 +156,7 @@ class CustomerRfqSizeLine(models.Model):
 
     carat_per_piece = fields.Float(
         string='Carat/Piece',
-        help='Carat weight of one stone on this row. Used in Pieces mode to '
+        help='Carat weight of one stone on this row. Used on Pieces rows to '
              'turn the piece count into a carat weight the Price/carat can '
              'be extended against. Left empty, one stone weighs 1/22 ct '
              '(1 ct = 22 pieces).',
@@ -142,7 +164,7 @@ class CustomerRfqSizeLine(models.Model):
     length_mm = fields.Float(string='Length (mm)')
     width_mm = fields.Float(string='Width (mm)')
     depth_mm = fields.Float(string='Depth (mm)')
-    description = fields.Char(string='Description')
+    description = fields.Char(string='Measurement')
     costing = fields.Float(string='Costing')
     # Per-row Sales Price/Carat surfaced on the Sales side once Procurement sends the RFQ back.
     # Formula: costing × (1 + margin_percentage / 100).
@@ -496,6 +518,8 @@ class CustomerRfq(models.Model):
              "Pieces column here and meleePricing.pieces on the website "
              "push. 0 falls back to the standard 22.")
 
+    # No longer on the form: each size row carries its own Unit. Kept as the
+    # unit new rows start in, and for melee lines with no size row.
     unit_type = fields.Selection(
         [('carats', 'Carats'), ('pieces', 'Pieces')],
         string='Unit', default='carats', tracking=True,
@@ -503,6 +527,15 @@ class CustomerRfq(models.Model):
     size_line_ids = fields.One2many(
         'customer.rfq.size.line', 'rfq_id', string='Sizes',
     )
+    # Hides Sales Price/Stone: a Carats row's "stones" are its carats rounded.
+    lgd_has_carat_rows = fields.Boolean(compute='_compute_lgd_has_carat_rows')
+
+    @api.depends('size_line_ids.unit_type')
+    def _compute_lgd_has_carat_rows(self):
+        for rec in self:
+            rec.lgd_has_carat_rows = any(
+                not sl._lgd_is_pieces() for sl in rec.size_line_ids)
+
     reference_image = fields.Binary(
         string='Reference Image', attachment=True,
         help='Optional example image of the requested stone.',
@@ -736,25 +769,30 @@ class CustomerRfq(models.Model):
                     sl.costing = rec.price
 
     def _rfq_stone_count(self):
-        """Number of stones this RFQ will spawn on the Offline Order.
-
-        Mirrors _build_offline_order_lines exactly so that Order Total equals
-        the sum of the generated per-stone lines (each priced at total_price):
+        """Stones the quote is divided by for Sales Price/Stone:
           - size lines present → sum of per-row counts
-            (int for pieces, round for carats),
-          - legacy fallback     → the header Quantity (min 1).
+            (int on Pieces rows, round on Carats rows),
+          - legacy fallback     → the header Quantity (min 1), which is
+            also the number of lines that path spawns.
         """
         self.ensure_one()
         if self._lgd_size_rows():
-            unit_is_pieces = (self.unit_type or 'carats') == 'pieces'
-            total = 0
-            for sl in self._lgd_size_rows():
-                raw = sl.quantity or 0.0
-                count = int(raw) if unit_is_pieces else int(round(raw))
-                if count > 0:
-                    total += count
-            return total
+            return sum(max(0, sl._lgd_row_stone_count())
+                       for sl in self._lgd_size_rows())
         return max(1, int(self.quantity)) if self.quantity else 1
+
+    def _lgd_row_prices(self, rate, margin_pct):
+        """Price of each size row, which is one order line: the row's rate x
+        its carats, rounded once as price_unit stores it."""
+        self.ensure_one()
+        digits = self.env['decimal.precision'].precision_get('Product Price')
+        prices = {}
+        for sl in self._lgd_size_rows():
+            row_rate = ((sl.costing or 0.0) * (1.0 + margin_pct / 100.0)
+                        if self.different_prices else rate)
+            prices[sl] = float_round(row_rate * sl._lgd_row_carat(),
+                                     precision_digits=digits)
+        return prices
 
     def _lgd_size_rows(self):
         """The Quantity & Size rows, when they are what this RFQ is sized by.
@@ -762,8 +800,7 @@ class CustomerRfq(models.Model):
         The form only shows that table for Lab grown / Non-Certified. Rows
         entered there survive a switch to another stone type, hidden, and
         used to be read anyway: a Natural Certified RFQ with Quantity 2 and
-        a leftover blank row produced no stones and refused to create its
-        Offline Order."""
+        a leftover blank row produced no stones and refused to create its Offline Order."""
         self.ensure_one()
         if (self.stone_type == 'lab_grown'
                 and self.stone_certification_type == 'non_certified'):
@@ -771,9 +808,10 @@ class CustomerRfq(models.Model):
         return self.size_line_ids.browse()
 
     @api.depends('price', 'carat', 'total_carat', 'tax_ids', 'different_prices',
-                 'quantity', 'unit_type',
+                 'quantity',
                  'stone_type', 'stone_certification_type',
                  'size_line_ids', 'size_line_ids.quantity',
+                 'size_line_ids.unit_type',
                  'size_line_ids.carat_per_piece', 'lgd_pieces_per_carat',
                  'size_line_ids.costing')
     def _compute_pricing_totals(self):
@@ -786,8 +824,9 @@ class CustomerRfq(models.Model):
             taxable_amount    = base_price + margin_amount
             tax_amount        = taxable_amount × combined-tax-rate
                                 (uses account.tax.compute_all for accuracy)
-            order_total       = rate × total carat weight of the whole quote
-            total_price       = order_total / stone count  (per-stone money)
+            order_total       = sum of the rounded per-stone prices the
+                                Offline Order will charge
+            total_price       = order_total / stone count  (average per stone)
 
         The Carat–Margin Table (lgd.margin) is fetched once per batch via sudo()
         so that users who lack read access to lgd.margin (e.g. pure Sales users)
@@ -803,17 +842,8 @@ class CustomerRfq(models.Model):
             effective_carat = 0.0
             rows = rec._lgd_size_rows()
             if rows:
-                if (rec.unit_type or 'carats') == 'pieces':
-                    # `quantity` is a piece count here, so the order's carat
-                    # weight is pieces x the weight of one stone on that row.
-                    # Summing the piece counts (as this used to) priced every
-                    # stone as if it weighed exactly 1.00 ct.
-                    effective_carat = sum(
-                        (sl.quantity or 0.0) * sl._lgd_stone_carat()
-                        for sl in rows
-                    )
-                else:
-                    effective_carat = sum(rows.mapped('quantity')) or 0.0
+                # Each row in its own unit: a Pieces row weighs pieces x one stone's weight, never the bare piece count.
+                effective_carat = sum(sl._lgd_row_carat() for sl in rows)
             if not effective_carat and rec.carat:
                 try:
                     effective_carat = float(rec.carat)
@@ -823,11 +853,11 @@ class CustomerRfq(models.Model):
                 effective_carat = rec.total_carat
 
             # ── 1. Base price ────────────────────────────────────────────────
-            # Different prices ON → sum of (per-row costing × per-row quantity).
+            # Different prices ON → sum of (per-row costing × per-row carats).
             # OFF → the flat Procurement Price/carat × effective carat weight.
             if rec.different_prices and rows:
                 rec_base_price = sum(
-                    (sl.costing or 0.0) * (sl.quantity or 0.0)
+                    (sl.costing or 0.0) * sl._lgd_row_carat()
                     for sl in rows
                 )
             else:
@@ -860,8 +890,7 @@ class CustomerRfq(models.Model):
             # RULE: carat weight must never appear in a formula that produces a
             # rate. The rate is the extended amount divided back out by the same
             # effective carat weight, so (rate × effective_carat) == total again.
-            # This yields the correct blended rate for both the flat and the
-            # Different-prices paths. Per-stone money is rate × carat/stone.
+            # This yields the correct blended rate for both the flat and the Different-prices paths. Row money: _lgd_row_prices.
             rec_total = taxable_amount + rec_tax_amount
             rec_rate = (rec_total / effective_carat) if effective_carat else rec.price
 
@@ -872,31 +901,33 @@ class CustomerRfq(models.Model):
             rec.tax_amount           = rec_tax_amount
             rec.sale_rate_per_carat  = rec_rate
 
-            # Order Total = Sales Price/carat × the TOTAL carat weight of the
-            # whole quote. effective_carat already IS that total on the guided
-            # intake path (the size-line rows are the order's carat weight),
-            # but it is only ONE stone's weight on the legacy path (Carat/Stone
-            # × Quantity), so the two paths have to be extended differently.
-            # Multiplying rec_total by the stone count on BOTH paths double
-            # counted the guided-intake quote by the number of stones.
+            # Order Total is what the Offline Order will bill. Size rows: one
+            # line per row, so the sum of the row prices. Legacy path:
+            # effective_carat is ONE stone's weight (Carat/Stone x Quantity),
+            # so it is extended by the stone count and rounded per stone.
             stone_count = rec._rfq_stone_count()
             if rows:
-                total_order_carat = effective_carat
-            elif rec._is_melee_parcel():
-                # Parcel weight is the order's total weight, sold as a single
-                # line — extending it by a stone count would double count it
-                # exactly as the guided-intake path used to.
-                total_order_carat = effective_carat
-                stone_count = 1
+                rec.order_total = sum(
+                    rec._lgd_row_prices(rec_rate, rec_margin_pct).values())
             else:
-                total_order_carat = effective_carat * stone_count
-            rec.order_total = rec_rate * total_order_carat
+                if rec._is_melee_parcel():
+                    # Parcel weight is the order's total weight, sold as a
+                    # single line — extending it by a stone count would double
+                    # count it exactly as the guided-intake path used to.
+                    total_order_carat = effective_carat
+                    stone_count = 1
+                else:
+                    total_order_carat = effective_carat * stone_count
+                rec.order_total = rec_rate * total_order_carat
+                if stone_count:
+                    digits = self.env['decimal.precision'].precision_get(
+                        'Product Price')
+                    rec.order_total = float_round(
+                        rec.order_total / stone_count,
+                        precision_digits=digits) * stone_count
 
-            # Per-stone money is the quote divided across the stones the
-            # Offline Order will generate. This is the price_unit of every
-            # generated line, so order_total == sum(lines) by construction on
-            # both paths. On the legacy path it reduces to rate × Carat/Stone,
-            # which is what it has always been.
+            # Per-stone money is the quote divided across its stones: every
+            # line's price_unit on the legacy and parcel paths, the average stone on size rows.
             rec.total_price = (
                 rec.order_total / stone_count) if stone_count else rec_total
             rec.sale_price_per_stone = rec.total_price
@@ -1153,6 +1184,9 @@ class CustomerRfq(models.Model):
                 raise UserError(_("This Customer RFQ is cancelled."))
             if rec.state != 'draft':
                 raise UserError(_("Only draft Customer RFQs can be sent to Procurement."))
+            # A row left at 0.00 is a blank "Add a line", not a size.
+            rec.size_line_ids.filtered(
+                lambda sl: (sl.quantity or 0.0) <= 0).sudo().unlink()
             rec.sudo().write({'state': 'sent_to_procurement'})
             rec.sudo().message_post(body=_("Sent to Procurement team."))
 
@@ -1165,8 +1199,11 @@ class CustomerRfq(models.Model):
                     raise UserError(_(
                         "Different prices is on but there are no size lines to price."
                     ))
+                # Rows at 0.00 that reached Procurement before they were
+                # dropped on send hold no stones, so need no Costing.
                 unpriced = [sl for sl in rec.size_line_ids
-                            if not sl.costing or sl.costing <= 0]
+                            if (sl.quantity or 0.0) > 0
+                            and (not sl.costing or sl.costing <= 0)]
                 if unpriced:
                     raise UserError(_(
                         "Different prices is on — every Costing must be filled "
@@ -1347,9 +1384,9 @@ class CustomerRfq(models.Model):
         self.sudo().message_post(body=body)
         return True
 
-    # Safety threshold — if a single size-line quantity is above this we ask
-    # the user to confirm before spawning that many lines (guards against
-    # typos like "1000" that would create an unmanageable sale order).
+    # Safety threshold for legacy RFQs (no size rows), which still spawn one
+    # line per stone: guards against typos like "1000" that would create an
+    # unmanageable sale order.
     _OFFLINE_ORDER_QTY_CONFIRM_THRESHOLD = 50
 
     def action_create_offline_order(self):
@@ -1494,38 +1531,24 @@ class CustomerRfq(models.Model):
         return True
 
     def _build_offline_order_lines(self, base_vals):
-        """Expand every size_line row into N per-stone dicts.
+        """Order line dicts for the Offline Order.
 
-        Rules:
-        - int(round-down) for pieces, int(round-nearest) for carats.
-        - Big-Qty guard: raise UserError if any single row asks for > threshold
-          stones, so a typo doesn't silently generate 1000+ lines.
-        - Falls back to a single row for legacy RFQs (no size_line_ids); uses
-          the legacy `quantity` field as the count.
-        - Traces every generated line back to its source size_line via
-          rfq_size_line_id.
+        - Size rows: ONE line per row, a parcel - qty 1, the row's carats in
+          carat_weight and its price in price_unit, traced back through
+          rfq_size_line_id. Pieces are read back from the carats (see
+          _lgd_offline_line_pieces), so carats keep 5 decimals.
+        - Legacy RFQs (no size rows): one line per stone, from the header
+          Quantity, with the big-qty guard against typos.
         """
         line_vals = []
 
         if self._lgd_size_rows():
-            unit_is_pieces = (self.unit_type or 'carats') == 'pieces'
+            prices = self._lgd_row_prices(
+                self.sale_rate_per_carat or 0.0, self.margin_percentage or 0.0)
             for size_line in self._lgd_size_rows():
-                raw_qty = size_line.quantity or 0.0
-                count = int(raw_qty) if unit_is_pieces else int(round(raw_qty))
-                if count <= 0:
+                carat = size_line._lgd_row_carat()
+                if carat <= 0:
                     continue
-                if count > self._OFFLINE_ORDER_QTY_CONFIRM_THRESHOLD:
-                    raise UserError(_(
-                        "One of the size lines requests %(count)d stones "
-                        "(quantity %(qty)s). This is above the safety "
-                        "threshold of %(threshold)d — please split the row "
-                        "if this is intentional."
-                    ) % {
-                        'count': count,
-                        'qty': raw_qty,
-                        'threshold': self._OFFLINE_ORDER_QTY_CONFIRM_THRESHOLD,
-                    })
-
                 desc = self.name
                 if size_line.description:
                     desc = _("%s - %s") % (self.name, size_line.description)
@@ -1537,28 +1560,14 @@ class CustomerRfq(models.Model):
                     if dims:
                         desc = _("%s (%s mm)") % (self.name, dims)
 
-                row_vals = dict(base_vals)
-                if unit_is_pieces:
-                    stone_carat = size_line._lgd_stone_carat()
-                else:
-                    # Carats mode: the row's weight split across the stones the rounding produced for that row.
-                    stone_carat = (size_line.quantity or 0.0) / count
-                if stone_carat:
-                    # Five places for a melee stone (1/22 ct = 0.04545): at
-                    # three it reads 0.045, and 22 of them add up to 0.99 ct.
-                    precision = 5 if unit_is_pieces else 3
-                    row_vals['carat_weight'] = (
-                        '%.*f' % (precision, stone_carat)).rstrip(
-                        '0').rstrip('.')
-                    row_vals['price_unit'] = (
-                        self.sale_rate_per_carat or 0.0) * stone_carat
-                for _n in range(count):
-                    line_vals.append({
-                        **row_vals,
-                        'name': desc,
-                        'product_uom_qty': 1.0,
-                        'rfq_size_line_id': size_line.id,
-                    })
+                line_vals.append({
+                    **base_vals,
+                    'name': desc,
+                    'product_uom_qty': 1.0,
+                    'carat_weight': ('%.5f' % carat).rstrip('0').rstrip('.'),
+                    'price_unit': prices[size_line],
+                    'rfq_size_line_id': size_line.id,
+                })
             return line_vals
 
         # Melee parcel: one line for the whole parcel, priced at the parcel

@@ -230,6 +230,24 @@ class SaleOrderLine(models.Model):
     rfq_size_line_id = fields.Many2one(
         'customer.rfq.size.line', string='RFQ Size Line',
         ondelete='set null', index=True, copy=False)
+    # Not `measurements`: that one is the product's, and every row of a
+    # Non-Certified RFQ shares one product.
+    lgd_parcel_measurement = fields.Char(
+        string='Parcel Measurement', compute='_compute_lgd_parcel_measurement',
+        compute_sudo=True,
+        help="A parcel line's Measurement: its Customer RFQ size row's, or "
+             "the website parcel's L x W x D.")
+
+    @api.depends('rfq_size_line_id.description', 'melee_parcel_length_mm',
+                 'melee_parcel_width_mm', 'melee_parcel_depth_mm')
+    def _compute_lgd_parcel_measurement(self):
+        for line in self:
+            dims = " × ".join(f"{v:g}" for v in (
+                line.melee_parcel_length_mm, line.melee_parcel_width_mm,
+                line.melee_parcel_depth_mm) if v)
+            line.lgd_parcel_measurement = (
+                line.rfq_size_line_id.description
+                or (dims and _("%s mm") % dims) or False)
 
     @api.depends('order_id.custom_sale_order_id.customer_rfq_id.price',
                  'order_id.custom_sale_order_id.customer_rfq_id.different_prices',

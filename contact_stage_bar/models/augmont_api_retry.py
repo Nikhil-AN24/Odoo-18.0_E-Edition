@@ -135,6 +135,11 @@ class AugmontApiRetry(models.Model):
 
         Param = self.env['ir.config_parameter'].sudo()
         base_url = (Param.get_param('base_augmont_url') or '').rstrip('/')
+        if not base_url:
+            # Same as the other pushes: wait, keeping the queue and its errors.
+            _logger.warning("[CRON] base_augmont_url is not set, so there is "
+                            "nowhere to retry to; pending records are left as they are.")
+            return
         api_url = f"{base_url}/api/v1/odoo/orderStatusUpdate"
         pending_records = self.search([('state', '=', 'pending')], order='id asc')
         _logger.info("[CRON] Pending retry records found: %d", len(pending_records))
