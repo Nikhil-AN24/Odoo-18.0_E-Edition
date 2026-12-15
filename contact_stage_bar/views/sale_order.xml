@@ -431,8 +431,9 @@
                         <field name="can_edit_availability" column_invisible="True"/>
                         <field name="availability_status" string="Availability"
                                readonly="is_replaced or not can_edit_availability"/>
-                        <!-- Payment is its own dimension, not a stage of the
-                             order. Read from the invoice billing this stone. -->
+                        <field name="lgd_vendor_copy_text" widget="lgd_copy_details"
+                               string="Copy Details" nolabel="1" width="32px"/>
+                        <!-- Payment is its own dimension, not a stage of the order. Read from the invoice billing this stone. -->
                         <field name="lgd_payment_state" string="Payment"
                                readonly="1" optional="show"
                                decoration-success="lgd_payment_state == 'paid'"
@@ -501,6 +502,9 @@
                 <field name="can_edit_availability" column_invisible="True"/>
                 <field name="availability_status" string="Availability"
                        readonly="is_replaced or not can_edit_availability"/>
+                <field name="lgd_vendor_copy_text" widget="lgd_copy_details"
+                       string="Copy Details" nolabel="1" width="32px"
+                       groups="!contact_stage_bar.group_lgd_sales"/>
                 <field name="lgd_payment_state" string="Payment"
                        readonly="1" optional="show"
                        decoration-success="lgd_payment_state == 'paid'"
