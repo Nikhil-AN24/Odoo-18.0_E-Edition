@@ -4393,6 +4393,8 @@ class SaleOrderLine(models.Model):
     length = fields.Float(string="Length", related='product_template_id.length', readonly=False)
     width = fields.Float(string="Width", related='product_template_id.width', readonly=False)
     depth = fields.Float(string="Depth", related='product_template_id.depth', readonly=False)
+    table_pct = fields.Float(string="Table %", related='product_template_id.table_pct', readonly=False)
+    depth_pct = fields.Float(string="Depth %", related='product_template_id.depth_pct', readonly=False)
     eye_clean = fields.Char(string="Eye Clean", related='product_template_id.eye_clean', readonly=False)
     order_specific = fields.Char(string="Order Specific Notes", related='product_template_id.order_specific', readonly=False)
     customer_reference_note = fields.Char(string="Customer Reference Note", related='product_template_id.customer_reference_note', readonly=False)

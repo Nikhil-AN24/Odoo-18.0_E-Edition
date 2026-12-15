@@ -178,7 +178,8 @@ class SaleOrderLine(models.Model):
     _LGD_PRODUCT_WRITE_THROUGH_FIELDS = frozenset({
         'certificate', 'labs', 'measurements', 'luster', 'shade',
         'fluorescence_color', 'fluorescence_intensity', 'treatments',
-        'length', 'width', 'depth', 'eye_clean', 'order_specific',
+        'length', 'width', 'depth', 'table_pct', 'depth_pct', 'eye_clean',
+        'order_specific',
         'customer_reference_note', 'popup_item_notes',
         'popup_default_qc_requirements',
     })
@@ -203,6 +204,13 @@ class SaleOrderLine(models.Model):
         res = self.product_template_id.action_fetch_igi_data()
         params = res.get('params', {}) if isinstance(res, dict) else {}
         if params.get('type') == 'success':
+            # Carat is the line's own field, not a related one: a line keeps
+            # the weight it was given (_compute_carat_weight), so the fetched
+            # weight has to be carried across explicitly. lgd_proc_action: a
+            # sanctioned action, past the Procurement line-write guard.
+            if self.product_template_id.weight_carat:
+                self.with_context(lgd_proc_action=True).carat_weight = (
+                    self.product_template_id.weight_carat)
             # Returning nothing makes the web client re-read this line, so the
             # related product-spec fields refresh with the fetched values.
             return True

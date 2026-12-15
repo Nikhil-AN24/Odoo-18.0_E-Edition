@@ -435,6 +435,8 @@
                                     <field name="length" readonly="not lgd_can_edit_product_specs"/>
                                     <field name="width" readonly="not lgd_can_edit_product_specs"/>
                                     <field name="depth" readonly="not lgd_can_edit_product_specs"/>
+                                    <field name="table_pct" readonly="not lgd_can_edit_product_specs"/>
+                                    <field name="depth_pct" readonly="not lgd_can_edit_product_specs"/>
                                     <field name="eye_clean" readonly="not lgd_can_edit_product_specs"/>
                                     <field name="cut"/>
                                     <field name="polish"/>
@@ -506,6 +508,8 @@
                                     <field name="length"/>
                                     <field name="width"/>
                                     <field name="depth"/>
+                                    <field name="table_pct"/>
+                                    <field name="depth_pct"/>
                                     <field name="eye_clean"/>
                                     <field name="cut"/>
                                     <field name="polish"/>

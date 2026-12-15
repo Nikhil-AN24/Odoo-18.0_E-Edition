@@ -241,7 +241,9 @@ def _is_lab_grown(description, report_number):
         return True
     return False
 
-_FLUOR_INTENSITIES = ('VERY STRONG', 'STRONG', 'MEDIUM', 'FAINT', 'NONE')
+# Matched as substrings in this order, so each VERY grade precedes its plain one.
+_FLUOR_INTENSITIES = ('VERY STRONG', 'STRONG', 'MEDIUM', 'VERY SLIGHT',
+                      'SLIGHT', 'FAINT', 'NONE')
 _FLUOR_COLORS = ('BLUE', 'YELLOW', 'GREEN', 'ORANGE', 'RED', 'WHITE', 'VIOLET', 'PINK')
 
 def _derive_treatment(out):
