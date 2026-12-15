@@ -27,25 +27,25 @@
                 <attribute name="required">1</attribute>
             </xpath>
             <xpath expr="//field[@name='street'][1]" position="attributes">
-                <attribute name="required">1</attribute>
+                <attribute name="required">lgd_details_required</attribute>
             </xpath>
             <xpath expr="//field[@name='city'][1]" position="attributes">
-                <attribute name="required">1</attribute>
+                <attribute name="required">lgd_details_required</attribute>
             </xpath>
             <xpath expr="//field[@name='state_id'][1]" position="attributes">
-                <attribute name="required">1</attribute>
+                <attribute name="required">lgd_details_required</attribute>
             </xpath>
             <xpath expr="//field[@name='zip'][1]" position="attributes">
-                <attribute name="required">1</attribute>
+                <attribute name="required">lgd_details_required</attribute>
             </xpath>
             <xpath expr="//field[@name='country_id'][1]" position="attributes">
-                <attribute name="required">1</attribute>
+                <attribute name="required">lgd_details_required</attribute>
             </xpath>
             <xpath expr="//field[@name='phone'][1]" position="attributes">
-                <attribute name="required">1</attribute>
+                <attribute name="required">lgd_details_required</attribute>
             </xpath>
             <xpath expr="//field[@name='email'][1]" position="attributes">
-                <attribute name="required">1</attribute>
+                <attribute name="required">lgd_details_required</attribute>
             </xpath>
             <xpath expr="//field[@name='mobile'][1]" position="attributes">
                 <attribute name="string">Alt. number</attribute>
@@ -53,7 +53,7 @@
             </xpath>
             <!-- GSTIN is required, except for an Unregistered Business, which by definition has none. -->
             <xpath expr="//field[@name='vat'][1]" position="attributes">
-                <attribute name="required">l10n_in_gst_treatment != 'unregistered'</attribute>
+                <attribute name="required">lgd_details_required and l10n_in_gst_treatment != 'unregistered'</attribute>
             </xpath>
 
             <xpath expr="//field[@name='l10n_in_pan'][1]" position="attributes">
@@ -77,8 +77,11 @@
                      the very list it was created from. Invisible: the menu the
                      user is in decides it, never the user. -->
                 <field name="partner_kind" invisible="1"/>
-                <field name="first_name" required="1"/>
-                <field name="last_name" required="1"/>
+                <!-- The details below are optional while Open or Contacted;
+                     the stage gate in res_partner.py checks them on the move on. -->
+                <field name="lgd_details_required" invisible="1"/>
+                <field name="first_name" required="lgd_details_required"/>
+                <field name="last_name" required="lgd_details_required"/>
                 <field name="contact_person_name" readonly="1"/>
                 <field name="job_position"/>
             </xpath>
@@ -86,7 +89,7 @@
                 <field name="category_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                 <field name="primary_category_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                 <field name="user_id"/>
-                <field name="lead_source" required="1"/>
+                <field name="lead_source" required="lgd_details_required"/>
                 <field name="graduation_rate" widget="priority"/>
                 <!-- Buyer sync with the LGD website (lgd_buyer_sync.py). -->
                 <field name="lgd_website_buyer_id" readonly="1"
