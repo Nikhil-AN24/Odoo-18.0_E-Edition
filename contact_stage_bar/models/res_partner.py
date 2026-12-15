@@ -129,7 +129,16 @@ class ResPartner(models.Model):
         ('credit', 'Credit'),
         ('cod', 'Cash on Delivery'),
     ], string="Terms", default='advance')
-    stage_id = fields.Many2one('res.partner.stage',string="Status",tracking=True,group_expand="_group_expand_stage_id")
+    stage_id = fields.Many2one('res.partner.stage',string="Status",tracking=True,group_expand="_group_expand_stage_id",
+                               default=lambda self: self._lgd_default_stage_id())
+
+    def _lgd_default_stage_id(self):
+        """New in an Accounts menu starts at Open; a contact or address added
+        under an account (default_parent_id) gets no stage."""
+        ctx = self.env.context
+        if ctx.get('default_partner_kind') == 'buyer' and 'default_parent_id' not in ctx:
+            return self.env.ref('contact_stage_bar.open_stage', raise_if_not_found=False) or False
+        return False
 
     document = fields.Binary(string="Document", attachment=True)
     document_filename = fields.Char(string="Document Filename")
@@ -559,6 +568,17 @@ class ResPartner(models.Model):
     #: be dragged backwards by a later sync, and Registered is where this
     #: lands anyway.
     _LGD_AUTO_ADVANCE_FROM = ('open', 'contacted')
+
+    lgd_details_required = fields.Boolean(compute='_compute_lgd_details_required')
+
+    @api.depends('stage_id.name')
+    def _compute_lgd_details_required(self):
+        """Whether the form insists on the account details: not while the
+        account has no stage or is Open/Contacted, only from there on."""
+        for partner in self:
+            stage = (partner.stage_id.name or '').strip().lower()
+            partner.lgd_details_required = bool(partner.stage_id) \
+                and stage not in self._LGD_AUTO_ADVANCE_FROM
 
     def _lgd_try_advance_stage(self):
         """Move a complete account to Registered on its own.

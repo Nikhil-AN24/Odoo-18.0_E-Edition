@@ -103,7 +103,8 @@ patch(ListRenderer.prototype, {
 
     lgdIsMovable(col) {
         // Field columns only: the drag handle, buttons and widgets stay put.
-        return col.type === "field" && col.widget !== "handle";
+        // The copy icon stays beside the Availability column it follows.
+        return col.type === "field" && !["handle", "lgd_copy_details"].includes(col.widget);
     },
 
     /** Arrange the columns in the user's order.

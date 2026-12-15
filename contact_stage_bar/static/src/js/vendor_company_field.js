@@ -2,7 +2,10 @@
 
 import { registry } from "@web/core/registry";
 import { Many2OneField, many2OneField } from "@web/views/fields/many2one/many2one_field";
-import { Component } from "@odoo/owl";
+import { _t } from "@web/core/l10n/translation";
+import { CopyButton } from "@web/core/copy_button/copy_button";
+import { standardFieldProps } from "@web/views/fields/standard_field_props";
+import { Component, xml } from "@odoo/owl";
 
 // "Vendor Company" field widget: a single column that behaves as the normal
 // editable vendor picker on active lines, but shows plain read-only "N/A" text
@@ -28,3 +31,22 @@ export const vendorCompanyField = {
 };
 
 registry.category("fields").add("vendor_company", vendorCompanyField);
+
+// "Copy Details" on an order line: a copy icon that puts the line's stone
+// details (lgd_vendor_copy_text) on the clipboard, ready to paste into WhatsApp.
+export class LgdCopyDetailsField extends Component {
+    static template = xml`
+        <span t-if="props.record.data[props.name]" t-att-title="title">
+            <CopyButton className="'btn-link p-0'" icon="'fa-copy'"
+                        content="props.record.data[props.name]" successText="successText"/>
+        </span>`;
+    static components = { CopyButton };
+    static props = { ...standardFieldProps };
+
+    setup() {
+        this.title = _t("Copy details");
+        this.successText = _t("Copied");
+    }
+}
+
+registry.category("fields").add("lgd_copy_details", { component: LgdCopyDetailsField });

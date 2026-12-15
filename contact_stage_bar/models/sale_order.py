@@ -4406,6 +4406,102 @@ class SaleOrderLine(models.Model):
     vendor_sku = fields.Char(string="Vendor SKU", related='product_template_id.stock_number')
     vendor_per_carat_price = fields.Float(string="Vendor Per Carat Price", related='product_template_id.price_per_carat')
 
+    # ── "Copy Details": the stone as text for a WhatsApp message to the vendor ──
+    lgd_vendor_copy_text = fields.Text(string="Copy Details", compute='_compute_lgd_vendor_copy_text')
+
+    # Offline-order fields from custom_sale_order, read when that module is installed.
+    _LGD_COPY_OPTIONAL_FIELDS = ('procurement_price_per_carat', 'lgd_parcel_measurement')
+
+    @api.depends(lambda self: (
+        'line_type', 'stone_type', 'stone_certification_type', 'stock_number',
+        'shapes', 'carat_weight', 'lgd_pieces', 'measurements', 'color', 'clarity',
+        'cut', 'polish', 'symmetry', 'fluorescence_intensity', 'fluorescence_color',
+        'treatments', 'table_pct', 'depth_pct', 'eye_clean', 'luster', 'shade',
+        'sieve_size', 'labs', 'certificate', 'vendor_per_carat_price', 'final_price',
+    ) + tuple(f for f in self._LGD_COPY_OPTIONAL_FIELDS if f in self._fields))
+    def _compute_lgd_vendor_copy_text(self):
+        """The stone as a WhatsApp message for its vendor: a header, then the
+        specs, certificate and price sections, each holding only the fields
+        that are filled. Grades use the trade short codes (Excellent -> EX)."""
+        short = self.env['product.template']._IGI_GRADE_SHORT
+        kinds = {name: dict(self._fields[name]._description_selection(self.env))
+                 for name in ('stone_type', 'stone_certification_type')}
+
+        def up(val):
+            return (val or '').strip().upper()
+
+        def opt(line, name):
+            return line[name] if name in line._fields else False
+
+        def grade(val):
+            return short.get(up(val), up(val))
+
+        def carat(val):
+            try:
+                val = float(val or 0)
+            except ValueError:
+                return val.strip()
+            return '%.3f CT' % val if val else ''
+
+        def pct(val):
+            return '%g%%' % val if val else ''
+
+        def price(val):
+            return '%.2f' % val if val else ''
+
+        for line in self:
+            fluor = up(line.fluorescence_intensity)
+            if fluor not in ('', 'NONE') and up(line.fluorescence_color) not in ('', 'NONE'):
+                fluor += ' ' + up(line.fluorescence_color)
+            growth = up(line.treatments)  # where the growth method is kept
+            sections = (
+                (None, (
+                    ("Vendor SKU", (line.stock_number or '').strip()),
+                    ("Shape", up(line.shapes)),
+                    ("Carat", carat(line.carat_weight)),
+                    ("Pieces", line.line_type == 'melee' and line.lgd_pieces or ''),
+                    ("Measurement", (line.measurements
+                                     or opt(line, 'lgd_parcel_measurement') or '').strip()),
+                    ("Colour", up(line.color)),
+                    ("Clarity", up(line.clarity)),
+                    ("Cut", grade(line.cut)),
+                    ("Polish", grade(line.polish)),
+                    ("Symmetry", grade(line.symmetry)),
+                    ("Fluorescence", fluor),
+                    ("Growth Method", '' if growth == 'NONE' else growth),
+                    ("Table", pct(line.table_pct)),
+                    ("Depth", pct(line.depth_pct)),
+                    ("Eye Clean", {'TRUE': 'YES', 'FALSE': 'NO'}.get(up(line.eye_clean), up(line.eye_clean))),
+                    ("Luster", up(line.luster)),
+                    ("Shade", up(line.shade)),
+                    ("Sieve Size", up(line.sieve_size)),
+                )),
+                ("Certificate", (
+                    ("LAB", up(line.labs)),
+                    ("Certificate No.", (line.certificate or '').strip()),
+                )),
+                ("Price", (
+                    # The product's vendor rate, else the line's Procurement Price/carat
+                    # (offline and website melee lines have no vendor rate on the product).
+                    ("Vendor Price Per Carat", price(
+                        line.vendor_per_carat_price or opt(line, 'procurement_price_per_carat'))),
+                    ("Vendor Final Price", price(line.final_price)),
+                )),
+            )
+            blocks = []
+            for title, rows in sections:
+                body = ["%s: %s" % (label, value) for label, value in rows if value]
+                if body:
+                    blocks.append("\n".join((["*%s*" % title] if title else []) + body))
+            if not blocks:
+                line.lgd_vendor_copy_text = False
+                continue
+            kind = " · ".join(filter(None, (
+                kinds['stone_type'].get(line.stone_type),
+                kinds['stone_certification_type'].get(line.stone_certification_type))))
+            header = "*STONE DETAILS*" + ("\n_%s_" % kind if kind else "")
+            line.lgd_vendor_copy_text = "\n\n".join([header] + blocks)
+
     # ── Added for the "Sale Price per carat" export column ──
     sale_price_per_carat = fields.Float(string="Sale Price per carat", related='product_id.lst_price')
 
