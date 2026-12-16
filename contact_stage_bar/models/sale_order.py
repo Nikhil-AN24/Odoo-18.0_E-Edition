@@ -4410,7 +4410,8 @@ class SaleOrderLine(models.Model):
     lgd_vendor_copy_text = fields.Text(string="Copy Details", compute='_compute_lgd_vendor_copy_text')
 
     # Offline-order fields from custom_sale_order, read when that module is installed.
-    _LGD_COPY_OPTIONAL_FIELDS = ('procurement_price_per_carat', 'lgd_parcel_measurement')
+    _LGD_COPY_OPTIONAL_FIELDS = ('procurement_price_per_carat', 'vendor_total_price',
+                                 'rfq_currency_id', 'lgd_parcel_measurement')
 
     @api.depends(lambda self: (
         'line_type', 'stone_type', 'stone_certification_type', 'stock_number',
@@ -4446,8 +4447,14 @@ class SaleOrderLine(models.Model):
         def pct(val):
             return '%g%%' % val if val else ''
 
-        def price(val):
-            return '%.2f' % val if val else ''
+        def price(line, product_price, line_price):
+            """The product's vendor price, which the platform sends in USD, else
+            the line's own (offline) price, in its RFQ's currency."""
+            if product_price:
+                return 'USD %.2f' % product_price
+            val = opt(line, line_price)
+            currency = opt(line, 'rfq_currency_id')
+            return '%s %.2f' % (currency.name if currency else 'USD', val) if val else ''
 
         for line in self:
             fluor = up(line.fluorescence_intensity)
@@ -4481,11 +4488,12 @@ class SaleOrderLine(models.Model):
                     ("Certificate No.", (line.certificate or '').strip()),
                 )),
                 ("Price", (
-                    # The product's vendor rate, else the line's Procurement Price/carat
-                    # (offline and website melee lines have no vendor rate on the product).
+                    # The product's vendor prices, else the line's own: Procurement
+                    # Price/carat and Vendor Total Price (rate x carat), which offline lines carry because their product has no vendor prices.
                     ("Vendor Price Per Carat", price(
-                        line.vendor_per_carat_price or opt(line, 'procurement_price_per_carat'))),
-                    ("Vendor Final Price", price(line.final_price)),
+                        line, line.vendor_per_carat_price, 'procurement_price_per_carat')),
+                    ("Vendor Final Price", price(
+                        line, line.final_price, 'vendor_total_price')),
                 )),
             )
             blocks = []
