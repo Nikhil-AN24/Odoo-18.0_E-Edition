@@ -218,23 +218,14 @@
                                         <th style="width:9.90%;  text-align:center;">COLOR</th>
                                         <th style="width:10.00%; text-align:center;">CLARITY</th>
                                         <th style="width:15.30%; text-align:center;">HSN/SAC</th>
-                                        <th style="width:7.10%;  text-align:right;">PIECES</th>
-                                        <th style="width:8.42%;  text-align:right;">QTY (CT)</th>
+                                        <th style="width:7.10%;  text-align:right;">QTY</th>
+                                        <th style="width:8.42%;  text-align:right;">CARAT</th>
                                         <th style="width:8.43%;  text-align:right;">PER. CT RATE</th>
                                         <th style="width:16.85%; text-align:right;">AMOUNT</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <!-- Per the design CSS: certificate, CTS and
-                                         AMOUNT are w500; shape/col/cla/qty/rate are
-                                         w400; HSN is w400 AND muted #5F5E5E.
-                                         One row per DISTINCT stone, not per
-                                         order line: seven identical stones are
-                                         one row of QTY 7, not seven rows of
-                                         QTY 1. A certified stone is never
-                                         merged - see lgd_group_slip_rows. The
-                                         totals below still come from `lines`,
-                                         so grouping cannot move the money. -->
+                                  
                                     <tr t-foreach="rows" t-as="row">
                                         <td style="font-weight:500;"><span t-esc="row['certificate']"/></td>
                                         <td><span t-esc="row['shape'].upper()"/></td>
@@ -246,9 +237,9 @@
                                              "c" class is kept - it only centres. -->
                                         <td class="c"><span t-esc="hsn_by_kind.get(row['stone_type']) or row['product'].l10n_in_hsn_code or ''"/></td>
                                         <td class="r"><span t-esc="row['pieces']"/></td>
-                                        <td class="r" style="font-weight:500;"><span t-esc="row['carats_text']"/></td>
+                                        <td class="r"><span t-esc="row['carats_text']"/></td>
                                         <td class="r"><span t-esc="sym"/><span t-esc="'{:,.2f}'.format(round(row['rate'] * fx, 2))"/></td>
-                                        <td class="r" style="font-weight:500;"><span t-esc="sym"/><span t-esc="'{:,.2f}'.format(round(row['amount'] * fx, 2))"/></td>
+                                        <td class="r"><span t-esc="sym"/><span t-esc="'{:,.2f}'.format(round(row['amount'] * fx, 2))"/></td>
                                     </tr>
                                 </tbody>
                             </table>
