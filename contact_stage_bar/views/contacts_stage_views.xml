@@ -148,7 +148,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="search_view_id" ref="base.view_res_partner_filter"/>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False), ('user_id', '=', uid)]</field>
     </record>
 
@@ -156,7 +156,7 @@
         <field name="name">Accounts India (My)</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False), ('user_id', '=', uid), ('country_id', '=', 104)]</field>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
     </record>
 
     <record id="action_contacts_custom_usa" model="ir.actions.act_window">
@@ -165,7 +165,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="search_view_id" ref="base.view_res_partner_filter"/>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False), ('user_id', '=', uid), ('country_id', '!=', 104), ('country_id', '!=', False)]</field>
     </record>
 
@@ -175,7 +175,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="search_view_id" ref="base.view_res_partner_filter"/>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False), '|', ('user_id', '=', False), ('user_id.login', 'not in', ['ankit.mehta@augmont.com', 'aarav.bafna@augmont.com'])]</field>
     </record>
 
@@ -185,7 +185,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="search_view_id" ref="base.view_res_partner_filter"/>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False), ('country_id', '=', 104), ('country_id', '!=', False), '|', ('user_id', '=', False), ('user_id.login', 'not in', ['ankit.mehta@augmont.com', 'aarav.bafna@augmont.com'])]</field>
     </record>
 
@@ -195,7 +195,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="search_view_id" ref="base.view_res_partner_filter"/>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False), ('country_id', '!=', 104), ('country_id', '!=', False), '|', ('user_id', '=', False), ('user_id.login', 'not in', ['ankit.mehta@augmont.com', 'aarav.bafna@augmont.com'])]</field>
     </record>
 
@@ -204,7 +204,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="search_view_id" ref="base.view_res_partner_filter"/>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False)]</field>
     </record>
 
@@ -213,7 +213,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="search_view_id" ref="base.view_res_partner_filter"/>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False), ('country_id', '=', 104), ('country_id', '!=', False)]</field>
     </record>
 
@@ -222,7 +222,7 @@
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,kanban,form,activity</field>
         <field name="search_view_id" ref="base.view_res_partner_filter"/>
-        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer'}</field>
+        <field name="context">{'default_is_company': True,'search_default_type_company': 1,'default_partner_kind': 'buyer','default_user_id': uid}</field>
         <field name="domain">[('partner_kind', '=', 'buyer'), ('parent_id', '=', False), ('country_id', '!=', 104), ('country_id', '!=', False)]</field>
     </record>
 
