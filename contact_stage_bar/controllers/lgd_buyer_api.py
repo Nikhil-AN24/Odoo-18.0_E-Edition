@@ -128,7 +128,8 @@ class LgdBuyerApi(http.Controller):
             return _error("The buyer was not saved.", 500, 'server_error')
 
         salesperson_error = partner._lgd_apply_website_salesperson(
-            lgd_salesperson_info(data))
+            lgd_salesperson_info(data),
+            head_info=lgd_salesperson_info(data, 'salesHead') or None)
 
         missing_fields = [label for name, label
                           in partner._LGD_ACCOUNT_REQUIRED_FIELDS
@@ -138,6 +139,9 @@ class LgdBuyerApi(http.Controller):
             missing_fields.append(registration)
 
         created = not target
+
+        salesperson, sales_head, _note = partner._lgd_sales_blocks(
+            partner.user_id, partner.lgd_sales_head_id)
         return _reply({
             'status': 'created' if created else 'updated',
             'odooPartnerId': partner.id,
@@ -145,6 +149,7 @@ class LgdBuyerApi(http.Controller):
             'email': partner.email,
             'stage': partner.stage_id.name or '',
             'missingFields': missing_fields,
-            'salesperson': partner._lgd_salesperson_block(partner.user_id),
+            'salesperson': salesperson,
+            'salesHead': sales_head,
             'salespersonError': salesperson_error,
         }, 201 if created else 200)

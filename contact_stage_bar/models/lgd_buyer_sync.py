@@ -65,7 +65,7 @@ class ResPartner(models.Model):
         return partners
 
     #: Fields the website holds for a buyer. Changing any of them in Odoo
-    #: sends the buyer again; anything else (stage, tags, salesperson, the sync bookkeeping itself) does not.
+    #: sends the buyer again the Salesperson and Sales Head included
     _LGD_WEBSITE_SYNCED_FIELDS = frozenset({
         'name', 'company_name', 'first_name', 'last_name',
         'contact_person_name', 'email', 'phone', 'mobile', 'lead_source',
@@ -74,7 +74,7 @@ class ResPartner(models.Model):
         'shipping_city', 'shipping_zip', 'shipping_state_id',
         'shipping_country_id',
         'vat', 'ein_number', 'l10n_in_pan', 'gst_stages', 'ein_status',
-        'user_id', 'l10n_in_gst_treatment',
+        'user_id', 'lgd_sales_head_id', 'l10n_in_gst_treatment',
     })
 
     def write(self, vals):
@@ -139,10 +139,14 @@ class ResPartner(models.Model):
             # offline order block folds it to verified/pending; this
             # endpoint takes the four values as they are.
             'registrationStatus': self._lgd_website_registration_status(),
-            # {"name", "email"} or null; null is still sent, and recorded.
-            'salesperson': self._lgd_salesperson_block(self.user_id),
         })
-        self._lgd_record_salesperson_error(None if self.user_id else _(
+        # {"name", "email", "mobile", "country"} or null; null is still
+        # sent, and recorded. A Sales Manager goes as salesHead alone.
+        salesperson, sales_head, note = self._lgd_sales_blocks(
+            self.user_id, self.lgd_sales_head_id)
+        block['salesperson'] = salesperson
+        block['salesHead'] = sales_head
+        self._lgd_record_salesperson_error(note if self.user_id else _(
             "Sent to the website without a salesperson: none is assigned "
             "to this buyer in Odoo."))
         return block
@@ -178,6 +182,16 @@ class ResPartner(models.Model):
                 value = scope.get(key)
                 if value not in (None, '', False):
                     return str(value)
+        return ''
+
+    @staticmethod
+    def _lgd_extract_website_salesperson_error(data):
+        """The website's salespersonError from a 2xx reply ('' if none):
+        why it could not assign the salesperson or Sales Head Odoo sent."""
+        for scope in (data, (data or {}).get('data') if isinstance(data, dict) else None):
+            if isinstance(scope, dict) and scope.get('salespersonError'):
+                value = scope['salespersonError']
+                return (value if isinstance(value, str) else str(value)).strip()
         return ''
 
     def _lgd_push_buyer_to_website(self, timeout=20):
@@ -266,6 +280,12 @@ class ResPartner(models.Model):
                         "but no buyer id came back: %s",
                         partner.display_name, code, response.text[:500])
                 partner.write(vals)
+
+                site_error = self._lgd_extract_website_salesperson_error(data)
+                if site_error:
+                    partner._lgd_record_salesperson_error(' '.join(filter(None, (
+                        partner.lgd_salesperson_error,
+                        _("Website: %s") % site_error))))
                 _logger.info("[BUYER SYNC] %s sent to the website; website "
                              "id %s", partner.display_name,
                              website_id or '(none returned)')
