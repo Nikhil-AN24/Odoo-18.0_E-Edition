@@ -413,8 +413,10 @@ class PartnerSyncController(http.Controller):
                         'message': "Could not create the buyer for this order."}
             # The buyer's own salesperson, when the website sends one.
             buyer_salesperson = lgd_salesperson_info(buyer)
-            if buyer_salesperson:
-                partner._lgd_apply_website_salesperson(buyer_salesperson)
+            buyer_head = lgd_salesperson_info(buyer, 'salesHead')
+            if buyer_salesperson or buyer_head:
+                partner._lgd_apply_website_salesperson(
+                    buyer_salesperson, head_info=buyer_head or None)
 
             website_rate = self._website_conversion_rate(data, company)
 
@@ -1046,12 +1048,18 @@ class PartnerSyncController(http.Controller):
                         order_number, lgd_avail_status or '(blank)',
                     )
 
-            # The order's salesperson: sent on the order (top level or the
-            # first order), else the buyer's. Never refuses the order; a gap is recorded on it and returned below.
             order_salesperson = (lgd_salesperson_info(data)
-                                 or lgd_salesperson_info(orders[0]))
+                                 or lgd_salesperson_info(orders[0])
+                                 or buyer_salesperson)
+            order_head = (lgd_salesperson_info(data, 'salesHead')
+                          or lgd_salesperson_info(orders[0], 'salesHead')
+                          or buyer_head)
             salesperson_error = sale_order._lgd_apply_website_salesperson(
-                order_salesperson, fallback=partner.user_id)
+                order_salesperson, fallback=partner.user_id,
+                head_info=order_head or None,
+                fallback_head=partner.lgd_sales_head_id)
+            order_blocks = sale_order._lgd_sales_blocks(
+                sale_order.user_id, sale_order.lgd_sales_head_id)
 
             _logger.info("=" * 80)
             _logger.info(f"✅ CART_ADD SUCCESS")
@@ -1081,8 +1089,9 @@ class PartnerSyncController(http.Controller):
                     'currency': sale_order.currency_id.name or '',
                     'conversion_rate': stored_rate,
                     'conversion_rate_source': rate_source,
-                    'salesperson': sale_order._lgd_salesperson_block(
-                        sale_order.user_id),
+                    # Mapped as buyer/create maps them.
+                    'salesperson': order_blocks[0],
+                    'salesHead': order_blocks[1],
                     'salesperson_error': salesperson_error,
                 }
             }
@@ -1091,9 +1100,7 @@ class PartnerSyncController(http.Controller):
             _logger.exception("Error in /api/order/cart_add: %s", str(e))
             return {'error': str(e)}
 
-    # Handles a single orderNumber or a bulk 'orders' list, with utr,
-    # courier, tracking and comment - which is why the separate
-    # /api/v1/odoo/order/status/update route was removed rather than kept.
+    # Handles a single orderNumber or a bulk 'orders' list, with utr, courier, tracking and comment
     @http.route('/api/lgd/order/status',
                 type='http', auth='public', methods=['POST'], csrf=False)
     def update_sale_order_status(self, **kwargs):

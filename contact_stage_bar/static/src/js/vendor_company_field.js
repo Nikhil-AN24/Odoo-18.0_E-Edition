@@ -3,6 +3,7 @@
 import { registry } from "@web/core/registry";
 import { Many2OneField, many2OneField } from "@web/views/fields/many2one/many2one_field";
 import { _t } from "@web/core/l10n/translation";
+import { browser } from "@web/core/browser/browser";
 import { CopyButton } from "@web/core/copy_button/copy_button";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
 import { Component, xml } from "@odoo/owl";
@@ -31,16 +32,46 @@ export const vendorCompanyField = {
 };
 
 registry.category("fields").add("vendor_company", vendorCompanyField);
+class LgdCopyButton extends CopyButton {
+    async onClick() {
+        try {
+            await browser.navigator.clipboard.writeText(this.props.content);
+        } catch {
+            if (!this.copyThroughTextarea()) {
+                return;
+            }
+        }
+        this.showTooltip();
+    }
+
+    copyThroughTextarea() {
+        const area = document.createElement("textarea");
+        area.value = this.props.content;
+        area.setAttribute("readonly", "");
+        area.style.cssText = "position:fixed; top:0; left:0; opacity:0;";
+        document.body.appendChild(area);
+        area.select();
+        let copied = false;
+        try {
+            copied = document.execCommand("copy");
+        } catch (error) {
+            browser.console.warn(error);
+        }
+        area.remove();
+        this.button.el?.focus();
+        return copied;
+    }
+}
 
 // "Copy Details" on an order line: a copy icon that puts the line's stone
 // details (lgd_vendor_copy_text) on the clipboard, ready to paste into WhatsApp.
 export class LgdCopyDetailsField extends Component {
     static template = xml`
         <span t-if="props.record.data[props.name]" t-att-title="title">
-            <CopyButton className="'btn-link p-0'" icon="'fa-copy'"
-                        content="props.record.data[props.name]" successText="successText"/>
+            <LgdCopyButton className="'btn-link p-0'" icon="'fa-copy'"
+                           content="props.record.data[props.name]" successText="successText"/>
         </span>`;
-    static components = { CopyButton };
+    static components = { LgdCopyButton };
     static props = { ...standardFieldProps };
 
     setup() {
