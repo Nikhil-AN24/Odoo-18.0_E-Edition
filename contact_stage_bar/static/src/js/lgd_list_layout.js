@@ -1,8 +1,11 @@
-import { onWillStart } from "@odoo/owl";
+import { Component, onWillStart } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
+import { registry } from "@web/core/registry";
 import { patch } from "@web/core/utils/patch";
+import { standardFieldProps } from "@web/views/fields/standard_field_props";
+import { SelectionField, selectionField } from "@web/views/fields/selection/selection_field";
 import { ListRenderer } from "@web/views/list/list_renderer";
 
 const LAYOUT_LISTS = new Set(["sale.order.order_line", "sale.order.procurement_line_ids"]);
@@ -252,4 +255,42 @@ patch(ListRenderer.prototype, {
         this.lgdDragged = null;
         this.lgdClearDropMarks(ev.currentTarget);
     },
+});
+
+// A dropdown that shows its placeholder while the row is not being edited too.
+// The standard one leaves an empty list cell blank until it is clicked.
+export class LgdSelectionPrompt extends SelectionField {
+    static template = "contact_stage_bar.LgdSelectionPrompt";
+}
+
+registry.category("fields").add("lgd_selection_prompt", {
+    ...selectionField,
+    component: LgdSelectionPrompt,
+});
+
+// A comma-separated text cut to its first entries plus a count, e.g.
+// "Round, Oval +3". Hovering shows all of them.
+const SHORT_LIST_LIMIT = 2;
+
+export class LgdShortList extends Component {
+    static template = "contact_stage_bar.LgdShortList";
+    static props = { ...standardFieldProps };
+
+    get value() {
+        return this.props.record.data[this.props.name] || "";
+    }
+    get items() {
+        return this.value ? this.value.split(", ") : [];
+    }
+    get shown() {
+        return this.items.slice(0, SHORT_LIST_LIMIT).join(", ");
+    }
+    get hiddenCount() {
+        return Math.max(this.items.length - SHORT_LIST_LIMIT, 0);
+    }
+}
+
+registry.category("fields").add("lgd_short_list", {
+    component: LgdShortList,
+    supportedTypes: ["char"],
 });

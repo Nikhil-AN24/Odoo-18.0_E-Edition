@@ -50,6 +50,15 @@
             <xpath expr="//field[@name='partner_id']" position="attributes">
                 <attribute name="groups">!contact_stage_bar.group_lgd_procurement</attribute>
             </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="lgd_shape_names" widget="lgd_short_list" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='stone_list_names']" position="after">
+                <field name="activity_ids" position="move"/>
+            </xpath>
+            <xpath expr="//list" position="inside">
+                <xpath expr="//field[@name='company_id'][@optional]" position="move"/>
+            </xpath>
         </field>
     </record>
 

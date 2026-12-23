@@ -4,11 +4,23 @@ from odoo import _, api, models
 from odoo.exceptions import ValidationError
 
 _LGD_PHONE_FIELDS = ('phone', 'mobile')
-_LGD_PHONE_RE = re.compile(r'^\d{10}$')
+# Ignored when counting digits: spaces, +, dashes and brackets.
+_LGD_PHONE_IGNORE_RE = re.compile(r'[\s+\-()]')
+# 10 digits, with or without the country code: 91 (India) or 1 (US).
+_LGD_PHONE_RE = re.compile(r'^(?:91|1)?\d{10}$')
+# Any other country, only when typed with a +: lengths differ by country, so
+# 8 to 15 digits (the international maximum) including the country code.
+_LGD_PHONE_INTL_RE = re.compile(r'^(?!91|1)\d{8,15}$')
 
 def lgd_phone_is_valid(value):
-    """True when the number passes the rule (or is empty)."""
-    return not value or bool(_LGD_PHONE_RE.match(str(value)))
+    """True when the number has 10 digits, or is an international number
+    starting with + (or is empty). Only the check ignores the formatting: the number itself is kept as typed."""
+    if not value:
+        return True
+    text = str(value).strip()
+    digits = _LGD_PHONE_IGNORE_RE.sub('', text)
+    return bool(_LGD_PHONE_RE.match(digits)
+                or (text.startswith('+') and _LGD_PHONE_INTL_RE.match(digits)))
 
 class ResPartner(models.Model):
     _inherit = 'res.partner'
@@ -29,8 +41,9 @@ class ResPartner(models.Model):
                 value = partner[fname]
                 if not lgd_phone_is_valid(value):
                     raise ValidationError(_(
-                        "%(field)s of %(name)s must be exactly 10 digits "
-                        "(no +91, spaces or dashes). Got \"%(value)s\".",
+                        "%(field)s of %(name)s must have exactly 10 digits, "
+                        "or start with + and the country code "
+                        "(spaces, dashes and brackets are ignored). Got \"%(value)s\".",
                         field=partner._fields[fname].string,
                         name=partner.display_name or _("this contact"),
                         value=value))

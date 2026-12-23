@@ -14,7 +14,7 @@
                 <group name="lgd_contact_details" string="Contact Details">
                     <group>
                         <field name="mobile" required="not id"
-                               placeholder="10 digits, e.g. 1234567890"/>
+                               placeholder="10 digits only, no +91, +, ( ) or spaces"/>
                         <field name="state_id" required="not id"
                                options="{'no_create': True, 'no_open': True}"
                                domain="[('country_id', '=?', country_id)]"/>
