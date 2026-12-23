@@ -99,9 +99,21 @@ patch(ListRenderer.prototype, {
     },
 
     // ── Order ──────────────────────────────────────────────────────────────
-    getActiveColumns() {
+    getActiveColumns(list) {
         const columns = super.getActiveColumns(...arguments);
-        return this.lgdLayoutKey ? this.lgdSortColumns(columns) : columns;
+        if (!this.lgdLayoutKey) {
+            return columns;
+        }
+
+        return this.lgdSortColumns(
+            columns.filter(
+                (col) =>
+                    col.type !== "button_group" ||
+                    list.records.some((record) =>
+                        col.buttons.some((button) => !this.evalInvisible(button.invisible, record))
+                    )
+            )
+        );
     },
 
     lgdIsMovable(col) {
