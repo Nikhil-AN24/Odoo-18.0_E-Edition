@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- noupdate="0": runs again on every upgrade, so the setting can't stay
+         switched back to "Free sign up". -->
+    <data noupdate="0">
+        <function model="res.users" name="_augmont_enforce_invitation_only"/>
+    </data>
+</odoo>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Where a user stands with the LGD website (models/lgd_user_sync.py). -->
+    <record id="view_users_form_lgd_user_sync" model="ir.ui.view">
+        <field name="name">res.users.form.lgd.user.sync</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <!-- Mandatory while creating a user. Afterwards a user with an LGD
+                 role still cannot lose them (_check_lgd_contact_details).
+                 Picking the State fills in its Country. Sales Head: required for an LGD Sales user, the only role that reports to one. -->
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <field name="is_lgd_sales_user" invisible="1"/>
+                <group name="lgd_contact_details" string="Contact Details">
+                    <group>
+                        <field name="mobile" required="not id"
+                               placeholder="10 digits, e.g. 1234567890"/>
+                        <field name="state_id" required="not id"
+                               options="{'no_create': True, 'no_open': True}"
+                               domain="[('country_id', '=?', country_id)]"/>
+                        <field name="country_id" required="not id"
+                               options="{'no_create': True, 'no_open': True}"/>
+                        <field name="lgd_user_sales_head_id"
+                               required="is_lgd_sales_user and not id"
+                               options="{'no_create': True}"/>
+                    </group>
+                </group>
+            </xpath>
+            <xpath expr="//page[@name='access_rights']" position="after">
+                <page string="LGD Website" name="lgd_website_user_sync"
+                      groups="base.group_system">
+                    <group>
+                        <field name="lgd_website_user_id"/>
+                        <field name="lgd_website_user_sync_state"/>
+                        <field name="lgd_website_user_sync_error"
+                               invisible="not lgd_website_user_sync_error"/>
+                    </group>
+                    <button name="action_lgd_send_user_to_website" type="object"
+                            string="Send to LGD website" class="btn-secondary"
+                            invisible="lgd_website_user_sync_state == 'synced'"
+                            help="Creates this user on the LGD website, or sends their current details again when the website already has them. Only users with an LGD role (other than SuperAdmin) are created."/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Users that existed before the sync are sent from the list:
+         select them, then Action > Send to LGD website. -->
+    <record id="action_server_lgd_send_users_to_website" model="ir.actions.server">
+        <field name="name">Send to LGD website</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="binding_model_id" ref="base.model_res_users"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="groups_id" eval="[(4, ref('base.group_system'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_lgd_send_user_to_website()</field>
+    </record>
+</odoo>
