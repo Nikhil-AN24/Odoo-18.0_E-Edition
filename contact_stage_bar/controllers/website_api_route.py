@@ -13,6 +13,7 @@ from odoo.tools import float_compare
 from ..models.lgd_ship_address import GROUP_SALES
 from ..models.lgd_inventory_sale_line import LINE_STATUS_TO_AUGMONT
 from ..models.lgd_salesperson_sync import lgd_salesperson_info
+from ..models.lgd_phone_rule import lgd_phone_is_valid
 
 _logger = logging.getLogger(__name__)
 
@@ -313,8 +314,7 @@ class PartnerSyncController(http.Controller):
         if not name:
             return Partner.browse()
         # Match by NAME, as this route always has: an order must attach to the
-        # vendor Procurement already knows, and matching on email instead
-        # would split existing suppliers in two.
+        # vendor Procurement already knows, and matching on email instead would split existing suppliers in two.
         existing = Partner.search(
             [('name', '=', name), ('supplier_rank', '>', 0)], limit=1)
         # An existing vendor is UPDATED, not merely reused. It used to be
@@ -400,6 +400,15 @@ class PartnerSyncController(http.Controller):
             Partner = request.env['res.partner'].sudo()
             payload = dict(buyer, partyType='buyer', email=email)
             payload.setdefault('companyName', customer_name)
+            # A buyer number the phone rule rejects must not fail the order:
+            # leave it out, so a new buyer is saved without one and an existing buyer keeps the number it has.
+            if not lgd_phone_is_valid(payload.get('mobileNumber')):
+                _logger.warning(
+                    "Order %s: buyer %s mobileNumber %r is not "
+                    "exactly 10 digits; saving the order without it.",
+                    data.get('orderInvoiceNumber'), email,
+                    payload.get('mobileNumber'))
+                payload.pop('mobileNumber')
             result = Partner._lgd_upsert_from_website(
                 payload, enforce_registration=False)
             if result.get('status') == 'error':
@@ -460,8 +469,7 @@ class PartnerSyncController(http.Controller):
 
                 sale_order = request.env['sale.order'].sudo().create(order_vals)
                 # The UI does this from an onchange, which a create() made by
-                # this controller never fires. Without it a website order
-                # reached confirmation with no fiscal position at all, so nothing could map its taxes to IGST.
+                # this controller never fires. Without it a website order reached confirmation with no fiscal position at all, so nothing could map its taxes to IGST.
                 sale_order._lgd_apply_gst_fiscal_position()
 
                 if shipping_address:

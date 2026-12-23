@@ -1,6 +1,6 @@
 {
     "name": "Contacts Stage Bar",
-    "version": "18.0.1.7.22",
+    "version": "18.0.1.7.23",
     "sequence": -100,
     "category": "Contacts",
     "summary": "Add status bar stages to Contacts form and Kanban views",
@@ -50,6 +50,7 @@
         "views/lgd_inventory_menu.xml",
         "views/menu_rename.xml",
         "views/res_users_views.xml",
+        "views/lgd_user_sync_views.xml",
         "views/augmont_api_retry_views.xml",
         # "views/customer_onboarding_views.xml",
         "views/customer_rfq_views.xml",
@@ -83,6 +84,7 @@
         'data/augmont_retry_cron.xml',
         'data/lgd_offline_push_cron.xml',
         'data/lgd_buyer_sync_cron.xml',
+        'data/lgd_user_sync_cron.xml',
         'data/igi_config.xml',
         'data/lgd_dispatch_cron.xml',
         'data/res_country_state_bahrain.xml',

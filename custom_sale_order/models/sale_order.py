@@ -66,24 +66,10 @@ class SaleOrderLine(models.Model):
         self.lgd_show_purchase_tab = sees_all or is_procurement or not is_sales
 
     # ── RFQ-derived pricing, surfaced on the (offline) Sale Order lines ──────
-    # Offline orders are raised from a Customer RFQ, which holds the pricing the
-    # salesperson worked with. These read straight from that RFQ via the
-    # offline-order back-link, so the Sale Order lines can show the same three
-    # figures the RFQ shows. Empty for website orders (no RFQ link). Computed
-    # (not related) because the RFQ's Procurement Price/carat is a Float while
-    # these are Monetary — related fields require the exact same type.
-    # Stored so the editable Procurement Price/carat below has a reliable
-    # currency to round against.
     rfq_currency_id = fields.Many2one(
         'res.currency', string='RFQ Currency', readonly=True, store=True,
         related='order_id.custom_sale_order_id.customer_rfq_id.currency_id')
-    # Procurement Price/carat is SEEDED from the RFQ but EDITABLE by Procurement
-    # (store=True + readonly=False): the compute fills it from the RFQ on create
-    # (and backfills existing rows on upgrade), then Procurement can override it.
-    # Because the compute depends only on the RFQ price — which doesn't change
-    # after the offline order exists — a manual edit is not overwritten. The
-    # view gates who may edit it (can_edit_vendor: Procurement / Procurement
-    # Manager / Admin / SuperAdmin).
+
     procurement_price_per_carat = fields.Monetary(
         string='Procurement Price/carat', currency_field='rfq_currency_id',
         compute='_compute_procurement_price_per_carat',
@@ -151,6 +137,13 @@ class SaleOrderLine(models.Model):
                 carat = 0.0
             line.vendor_total_price = (line.procurement_price_per_carat or 0.0) * carat
 
+    @api.depends('product_id', 'product_uom', 'product_uom_qty')
+    def _compute_price_unit(self):
+        keep = self.filtered(lambda l: l.price_unit and (
+            l.product_id.product_tmpl_id.website_product_id
+            or l.order_id.custom_sale_order_id.sudo().customer_rfq_id))
+        return super(SaleOrderLine, self - keep)._compute_price_unit()
+
     def _ensure_isolated_product(self):
         """Offline orders create N lines that all point to ONE product. Editing
         that product (certificate / IGI fetch) would change every line sharing
@@ -164,8 +157,7 @@ class SaleOrderLine(models.Model):
             if shared:
                 # The LGD SKU names one stone and a unique index enforces
                 # that, so the copy must not inherit the parcel's number.
-                # The line already carries its own; where it has none,
-                # create() mints a fresh one.
+                # The line already carries its own; where it has none, create() mints a fresh one.
                 new_tmpl = tmpl.sudo().copy({
                     'name': tmpl.name,
                     'lgd_stock_number': line.lgd_own_stock_number or False,
@@ -306,18 +298,6 @@ class SaleOrderLine(models.Model):
                 line.sales_price_per_carat = (
                     per_stone / carat) if carat > 0 else 0.0
             else:
-                # An ordinary line used to report the RFQ's HEADER figures
-                # verbatim, so every line on an order showed the same Sales
-                # Price/Stone whatever it was actually priced at: $122.40
-                # against a $250.00 line, and $0.00 wherever the header had
-                # never been filled in. The line knows its own price - that
-                # is what price_unit is - and the header is only the
-                # fallback for a line that has none.
-                #
-                # Per-carat follows the same rule as the replacement branch
-                # above: derived from the line where the line knows both its
-                # price and its weight, so Rate x CTS still equals Amount;
-                # the RFQ's agreed rate where it does not.
                 per_stone = line.price_unit or (
                     rfq.sale_price_per_stone if rfq else 0.0)
                 carat = lgd_carat_value(line.carat_weight)
