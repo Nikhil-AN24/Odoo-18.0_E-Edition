@@ -425,9 +425,13 @@
                                     <field name="fluorescence_color" readonly="not lgd_can_edit_product_specs"/>
                                     <field name="fluorescence_intensity" readonly="not lgd_can_edit_product_specs"/>
                                     <field name="certificate"/>
-                                    <!-- Fetch from IGI — Procurement roles + Admin/SuperAdmin only. -->
+                                    <!-- Fetch from IGI — Procurement roles + Admin/SuperAdmin only.
+                                         Not on melee (LabGrown / Natural): a parcel has no
+                                         IGI report, and one would overwrite its specs. -->
+                                    <field name="stone_certification_type" invisible="1"/>
                                     <button name="action_line_fetch_from_igi" type="object"
                                             string="Fetch from IGI" class="btn-secondary"
+                                            invisible="stone_certification_type == 'non_certified'"
                                             groups="base.group_system,contact_stage_bar.group_lgd_procurement,contact_stage_bar.group_lgd_procurement_manager,contact_stage_bar.group_lgd_superadmin"/>
                                     <field name="measurements" readonly="not lgd_can_edit_product_specs"/>
                                 </group>
