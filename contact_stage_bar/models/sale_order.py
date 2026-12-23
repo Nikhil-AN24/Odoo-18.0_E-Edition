@@ -3312,6 +3312,24 @@ class SaleOrder(models.Model):
                 if kind in kinds
             ) or False
 
+    lgd_shape_names = fields.Char(
+        string="Shape", compute='_compute_lgd_shape_names')
+
+    @api.depends('order_line.shapes', 'order_line.is_replaced')
+    def _compute_lgd_shape_names(self):
+        """Each shape on the order once, in line order. The website sends them
+        as 'round' or 'sq_cushion' ('Sq. cushion' here) and a melee parcel can hold several."""
+        for order in self:
+            shapes = {}
+            for line in order.order_line:
+                if line.is_replaced:
+                    continue
+                for shape in (line.shapes or '').split(','):
+                    name = ' '.join(re.split(r'[\s_.]+', shape)).strip().title()
+                    if name:
+                        shapes[name] = True
+            order.lgd_shape_names = ', '.join(shapes) or False
+
     # A Procurement user limited to some stone lists sees only those lines of
     # an order. This is on screen only: the form shows procurement_line_ids,
     # a filtered view of the same lines, while business logic (order status,

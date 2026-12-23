@@ -83,4 +83,19 @@
         </xpath>
     </t>
 
+    <!-- Dropdown whose prompt also shows while the row is not being edited. -->
+    <t t-name="contact_stage_bar.LgdSelectionPrompt">
+        <span t-if="props.readonly and value === false" class="o_lgd_selection_prompt"
+              t-esc="props.placeholder"/>
+        <t t-else="" t-call="web.SelectionField"/>
+    </t>
+
+    <!-- First entries of a comma-separated text, the rest on hover. -->
+    <t t-name="contact_stage_bar.LgdShortList">
+        <div class="d-flex align-items-center" t-att-data-tooltip="value">
+            <span class="text-truncate" t-esc="shown"/>
+            <span t-if="hiddenCount" class="badge rounded-pill text-bg-light border ms-1 flex-shrink-0">+<t t-esc="hiddenCount"/></span>
+        </div>
+    </t>
+
 </templates>

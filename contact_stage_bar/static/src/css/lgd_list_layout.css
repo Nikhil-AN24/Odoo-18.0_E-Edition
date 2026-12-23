@@ -15,3 +15,14 @@
 .o_lgd_col_handle {
     cursor: grab;
 }
+
+/* Collection on Logistics > Expected Stones: the same yellow as Availability
+   on the sale order (views/sale_order.xml). */
+th[data-name="lgd_collection_method"],
+td[name="lgd_collection_method"] {
+    background-color: #fff3cd !important;
+}
+.o_lgd_selection_prompt {
+    color: #664d03;
+    font-style: italic;
+}

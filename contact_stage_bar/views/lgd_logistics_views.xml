@@ -42,7 +42,8 @@
                     <field name="lgd_commit_deadline" readonly="1"/>
 
                     <!-- Set collection: inline editing, no button. -->
-                    <field name="lgd_collection_method"/>
+                    <field name="lgd_collection_method" widget="lgd_selection_prompt"
+                           placeholder="Select collection"/>
                     <field name="lgd_collector_id"/>
 
                     <!-- Both buttons stay hidden until the row records how
