@@ -53,6 +53,9 @@
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="lgd_shape_names" widget="lgd_short_list" optional="show"/>
             </xpath>
+            <xpath expr="//field[@name='activity_ids']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
             <xpath expr="//field[@name='stone_list_names']" position="after">
                 <field name="activity_ids" position="move"/>
             </xpath>
@@ -559,9 +562,6 @@
                         invisible="not replacement_pending_sales or availability_status in ('cancelled', 'replaced', 'not_available', 'qc_fail')"
                         groups="contact_stage_bar.group_lgd_sales,base.group_system"/>
                 <field name="lgd_certificate_display" readonly="1"/>
-                <field name="lgd_ship_address_id" string="Deliver to"
-                       optional="hide"
-                       domain="[('id', 'child_of', parent.partner_id)]"/>
                 <field name="can_edit_vendor" column_invisible="True"/>
                 <field name="lgd_line_closed" column_invisible="True"/>
                 <!-- One "Vendor Company" column: editable vendor picker on active
@@ -600,121 +600,24 @@
                 <!-- Helper invisible fields needed for conditional display -->
                 <field name="line_type"        column_invisible="True"/>
                 <field name="is_melee_parent"  column_invisible="True"/>
+            </xpath>
 
-
-                <!-- MELEE parent summary columns -->
-                <field name="melee_request_number"
-                       string="Request #"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or not is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_summary_title"
-                       string="MELEE Summary"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or not is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_treatment"
-                       string="Treatment"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or not is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_shapes"
-                       string="Shapes (MELEE)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or not is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_clarities"
-                       string="Clarities (MELEE)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or not is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_cuts"
-                       string="Cuts (MELEE)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or not is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_fancy_color"
-                       string="Fancy Color (MELEE)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or not is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_total_qty"
-                       string="Total Qty (Carats)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or not is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <!-- MELEE child parcel columns -->
-                <field name="melee_parcel_sort_order"
-                       string="Parcel #"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_parcel_quantity"
-                       string="Pieces"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_parcel_length_mm"
-                       string="L (mm)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_parcel_width_mm"
-                       string="W (mm)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_parcel_depth_mm"
-                       string="D (mm)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_parcel_avg_carat"
-                       string="Avg ct/Stone"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_parcel_qty_carats"
-                       string="Qty (Carats)"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_procurement"/>
-
-                <field name="melee_parcel_price_per_carat"
-                       string="Price/Carat"
-                       readonly="1"
-                       optional="hide"
-                       invisible="line_type != 'melee' or is_melee_parent"
-                       groups="!contact_stage_bar.group_lgd_sales"/>
+            <!-- Standard Odoo columns no order uses: out of the column menu. -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='analytic_distribution']" position="attributes">
+                <attribute name="column_invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='customer_lead']" position="attributes">
+                <attribute name="column_invisible">1</attribute>
+            </xpath>
+            <!-- Description: never drawn here, Odoo merges it into Product. Hidden,
+                 not removed: invoice lines and the standard PDFs use its text. -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='name']" position="attributes">
+                <attribute name="column_invisible">1</attribute>
+            </xpath>
+            <!-- Tax Incl.: not required. @optional keeps it apart from "Amount",
+                 which shows the same field. -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_total'][@optional]" position="attributes">
+                <attribute name="column_invisible">1</attribute>
             </xpath>
 
             <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="replace">
@@ -799,6 +702,11 @@
         <field name="arch" type="xml">
             <xpath expr="//button[@name='action_confirm']" position="attributes">
                 <attribute name="invisible">1</attribute>
+            </xpath>
+            <!-- Route: unused, out of the Order Lines column menu. Here, not in
+                 the main view, because sale_stock adds it after that one. -->
+            <xpath expr="//field[@name='order_line']/list/field[@name='route_id']" position="attributes">
+                <attribute name="column_invisible">1</attribute>
             </xpath>
         </field>
     </record>
