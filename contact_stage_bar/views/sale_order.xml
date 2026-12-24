@@ -53,6 +53,9 @@
             <xpath expr="//field[@name='partner_id']" position="after">
                 <field name="lgd_shape_names" widget="lgd_short_list" optional="show"/>
             </xpath>
+            <xpath expr="//field[@name='activity_ids']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
             <xpath expr="//field[@name='stone_list_names']" position="after">
                 <field name="activity_ids" position="move"/>
             </xpath>
