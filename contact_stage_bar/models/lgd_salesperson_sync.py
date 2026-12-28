@@ -132,13 +132,13 @@ class LgdSalespersonMixin(models.AbstractModel):
     @api.model
     def _lgd_default_sales_head(self, user):
         """The Sales Head a salesperson implies: a Sales Manager heads
-        themselves, a Sales user gets their team's leader, anyone else
-        none."""
+        themselves, a Sales user gets the Sales Head set on their user (else
+        their team's leader), anyone else none."""
         role = self._lgd_sales_role(user)
         if role == 'head':
             return user
         if role == 'user':
-            return self._lgd_team_leader(user)[0]
+            return user.sudo()._lgd_user_sales_head()[0]
         return self.env['res.users']
 
     def _lgd_sales_head_vals(self, vals):
@@ -232,11 +232,11 @@ class LgdSalespersonMixin(models.AbstractModel):
         if head:
             new_head = head
             if self._lgd_sales_role(user) == 'user':
-                leader = self._lgd_team_leader(user)[0]
+                leader = user.sudo()._lgd_user_sales_head()[0]
                 if leader and leader != head:
                     notes.append(_(
-                        "The website's Sales Head %(head)s is not the leader "
-                        "of %(user)s's Sales Team in Odoo (%(leader)s). Kept "
+                        "The website's Sales Head %(head)s is not "
+                        "%(user)s's Sales Head in Odoo (%(leader)s). Kept "
                         "the website's.") % {'head': head.name,
                                              'user': user.name,
                                              'leader': leader.name})
@@ -306,8 +306,9 @@ class LgdSalespersonMixin(models.AbstractModel):
             note = None
             if not head:
                 # No Sales Head stored (a buyer assigned before the field
-                # existed): send the salesperson's team leader. Nothing is written; the stored value stays as it is.
-                head, why = self._lgd_team_leader(user)
+                # existed): send the salesperson's own Sales Head, else their
+                # team leader. Nothing is written; the stored value stays as it is.
+                head, why = user.sudo()._lgd_user_sales_head()
                 if not head:
                     note = _("Sent without a Sales Head: %s") % why
             return (self._lgd_salesperson_block(user),

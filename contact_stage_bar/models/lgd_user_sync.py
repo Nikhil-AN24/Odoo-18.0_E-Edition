@@ -157,21 +157,15 @@ class ResUsers(models.Model):
         return self.env['res.partner']._lgd_team_leader(self)
 
     def _lgd_join_user_sales_head_team(self):
-
-        Member = self.env['crm.team.member'].sudo()
+        """Put each user in the Sales Team their Sales Head leads, as the
+        website path does: a Sales Head who leads no team gets an
+        "LGD – <name>" one, and a user in another Sales Head's team moves
+        across. Odoo itself still drops the user's other memberships when
+        multiple Sales Teams per user is off (its default)."""
         for user in self.filtered('lgd_user_sales_head_id'):
-            if Member.search_count([('user_id', '=', user.id)]):
-                continue
             head = user.lgd_user_sales_head_id
-            teams = self.env['crm.team'].sudo().search(
-                [('user_id', '=', head.id)])
-            if len(teams) != 1:
-                _logger.warning(
-                    "[USER SYNC] %s: Sales Head %s leads %s Sales Teams, so "
-                    "the user was put in none; add them by hand.",
-                    user.name, head.name, len(teams))
-                continue
-            Member.create({'crm_team_id': teams.id, 'user_id': user.id})
+            head._lgd_ensure_own_sales_team()
+            user._lgd_move_to_sales_head_team(head)
 
     # ------------------------------------------------------------------
     # Contact details the website needs
