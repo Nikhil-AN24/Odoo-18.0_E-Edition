@@ -69,9 +69,10 @@
 
                 <t t-set="amt_untaxed" t-value="round(base * fx, 2)"/>
 
-                <t t-set="amt_tax" t-value="round(tax_src * fx, 2)"/>
-
-                <t t-set="amt_total" t-value="round((base + tax_src) * fx, 2)"/>
+                <t t-set="amt_tax"
+                   t-value="round(tax_src * fx, 2) if (intra or fx == 1.0) else cur.round(amt_untaxed * tax_pct / 100.0)"/>
+                <t t-set="amt_total"
+                   t-value="round((base + tax_src) * fx, 2) if (intra or fx == 1.0) else round(amt_untaxed + amt_tax, 2)"/>
                 <t t-set="cgst" t-value="round(amt_tax / 2.0, 2) if intra else 0.0"/>
                 <t t-set="sgst" t-value="(amt_tax - cgst) if intra else 0.0"/>
                 <t t-set="igst" t-value="0.0 if intra else amt_tax"/>
