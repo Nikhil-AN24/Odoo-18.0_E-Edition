@@ -4,7 +4,6 @@ from odoo.exceptions import UserError
 from odoo.addons.contact_stage_bar.models.lgd_inventory_sale_line import (
     lgd_carat_value)
 
-
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
 
@@ -70,13 +69,23 @@ class SaleOrderLine(models.Model):
         'res.currency', string='RFQ Currency', readonly=True, store=True,
         related='order_id.custom_sale_order_id.customer_rfq_id.currency_id')
 
+    lgd_line_currency_id = fields.Many2one(
+        'res.currency', string='Line Currency',
+        compute='_compute_lgd_line_currency')
+
+    @api.depends('rfq_currency_id', 'order_id.currency_id')
+    def _compute_lgd_line_currency(self):
+        for line in self:
+            line.lgd_line_currency_id = (
+                line.rfq_currency_id or line.order_id.currency_id)
+
     procurement_price_per_carat = fields.Monetary(
-        string='Procurement Price/carat', currency_field='rfq_currency_id',
+        string='Procurement Price/carat', currency_field='lgd_line_currency_id',
         compute='_compute_procurement_price_per_carat',
         store=True, readonly=False)
     sales_price_per_carat = fields.Monetary(
         string='Sales Price/carat', readonly=True,
-        currency_field='rfq_currency_id', compute='_compute_rfq_pricing')
+        currency_field='lgd_line_currency_id', compute='_compute_rfq_pricing')
 
     sales_price_per_stone = fields.Monetary(
         string='Sales Price/Stone', readonly=True,
@@ -119,7 +128,7 @@ class SaleOrderLine(models.Model):
         string='Order Total', readonly=True, currency_field='rfq_currency_id',
         related='order_id.custom_sale_order_id.customer_rfq_id.order_total')
     vendor_total_price = fields.Monetary(
-        string='Vendor Total Price', currency_field='rfq_currency_id',
+        string='Vendor Total Price', currency_field='lgd_line_currency_id',
         compute='_compute_vendor_total_price',
         store=True, readonly=False)
 
