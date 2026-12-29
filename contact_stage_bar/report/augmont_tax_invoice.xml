@@ -454,9 +454,6 @@
                 <t t-set="sgst" t-value="(amt_tax - cgst) if intra else 0.0"/>
                 <t t-set="igst" t-value="0.0 if intra else amt_tax"/>
 
-                <t t-set="round_off"
-                   t-value="amt_total - amt_untaxed - amt_tax"/>
-
                 <!-- Amount in words: whole units only, currency nouns and the
                      connective "and" stripped, matching the design's
                      "Fourteen Thousand Eight Hundred Only". -->
@@ -677,12 +674,6 @@
                                             <tr t-else="">
                                                 <td class="lab">IGST (<span t-esc="'%.2f' % tax_pct"/>%)</td>
                                                 <td class="r val"><span t-esc="sym"/><span t-esc="'{:,.2f}'.format(igst)"/></td>
-                                            </tr>
-                                            <tr t-if="abs(round_off) &gt;= 0.005">
-                                                <td class="lab">Round Off</td>
-                                                <td class="r val">
-                                                    <t t-if="round_off &lt; 0">-</t><span t-esc="sym"/><span t-esc="'{:,.2f}'.format(abs(round_off))"/>
-                                                </td>
                                             </tr>
                                             <tr>
                                                 <td colspan="2" style="padding:0;"><div class="rule" style="margin-top:8pt;"/></td>
