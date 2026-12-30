@@ -17,11 +17,11 @@ LGD_INVOICEABLE_ORDER_STATES = ('sale', 'done')
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
-    def _lgd_slip_rows(self, lines):
+    def _lgd_slip_rows(self, lines, usd_rate=0.0):
         """Invoice Slip table rows: identical stones merged into one line.
         Shares lgd_group_slip_rows with the Order Slip, so a stone printed
         on both documents reads the same way on each."""
-        return lgd_group_slip_rows(lines)
+        return lgd_group_slip_rows(lines, usd_rate)
 
     lgd_platform_number = fields.Char(
         string="Platform number", copy=False, index=True,

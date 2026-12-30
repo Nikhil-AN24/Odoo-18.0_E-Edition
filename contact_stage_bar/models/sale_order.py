@@ -246,8 +246,8 @@ class SaleOrder(models.Model):
                 lambda line: line.product_id and not line.display_type
                 and line.availability_status not in LGD_DEAD_STATUSES))
 
-    def _lgd_slip_rows(self, lines):
-        return lgd_group_slip_rows(lines)
+    def _lgd_slip_rows(self, lines, usd_rate=0.0):
+        return lgd_group_slip_rows(lines, usd_rate)
 
     def _lgd_check_printable_before_print(self):
         for order in self:

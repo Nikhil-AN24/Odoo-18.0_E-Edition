@@ -25,6 +25,7 @@ from . import lgd_ops_reasons
 from . import lgd_ops_purchase_line
 from . import lgd_ops_purchase_order
 from . import lgd_ops_audit
+from . import lgd_website_money
 from . import lgd_inventory_sale_line
 from . import lgd_doc_series
 from . import lgd_courier_agent
