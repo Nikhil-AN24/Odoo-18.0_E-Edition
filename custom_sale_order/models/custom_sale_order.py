@@ -1,6 +1,8 @@
 from odoo import api, fields, models, _
 from markupsafe import Markup
 from odoo.exceptions import UserError
+from odoo.addons.contact_stage_bar.models.lgd_website_money import (
+    lgd_cents, lgd_common_leaf_taxes, lgd_website_gst)
 
 class CustomSaleOrder(models.Model):
     _name = 'custom.sale.order'
@@ -112,18 +114,41 @@ class CustomSaleOrder(models.Model):
                                       readonly=True, copy=False, index=True)
 
 
-    @api.depends('order_line.price_total')
+    @api.depends('order_line.price_total', 'customer_rfq_id.lgd_inr_rate')
     def _compute_amounts(self):
         for order in self:
             amount_untaxed = amount_tax = 0.0
             for line in order.order_line:
                 amount_untaxed += line.price_subtotal
                 amount_tax += line.price_tax
+            website_tax = order._lgd_website_tax()
+            if website_tax is not None:
+                amount_tax = website_tax
             order.update({
                 'amount_untaxed': amount_untaxed,
                 'amount_tax': amount_tax,
                 'amount_total': amount_untaxed + amount_tax,
             })
+
+    def _lgd_website_tax(self):
+        """GST as the LGD website charges it - on the dollar subtotal, in
+        cents, converted back on a rupee order - so the payment link asks for
+        the website's total. None when the taxes are mixed or not plain
+        percentages, and Odoo's own sum then stands."""
+        self.ensure_one()
+        lines = self.order_line.filtered(
+            lambda l: l.availability_status not in ('cancelled', 'not_available'))
+        leaves = lgd_common_leaf_taxes([line.tax_id for line in lines])
+        if not leaves:
+            return None
+        amounts = [lgd_cents(line.price_unit * line.product_uom_qty
+                             * (1.0 - (line.discount or 0.0) / 100.0))
+                   for line in lines]
+        rfq = self.customer_rfq_id
+        inr_rate = (round(1.0 / rfq.lgd_inr_rate, 4)
+                    if rfq and rfq.lgd_inr_rate and self.currency_id.name == 'INR'
+                    else 0.0)
+        return lgd_website_gst(amounts, sum(leaves.mapped('amount')), inr_rate)
 
     @api.onchange('partner_id')
     def onchange_partner_id(self):

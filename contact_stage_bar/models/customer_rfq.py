@@ -2,6 +2,7 @@ from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare, float_round
 from .sale_order import LGD_PAYMENT_TERMS
+from .lgd_website_money import lgd_inr_round_trip
 from markupsafe import Markup
 import json
 import logging
@@ -790,9 +791,15 @@ class CustomerRfq(models.Model):
         for sl in self._lgd_size_rows():
             row_rate = ((sl.costing or 0.0) * (1.0 + margin_pct / 100.0)
                         if self.different_prices else rate)
-            prices[sl] = float_round(row_rate * sl._lgd_row_carat(),
-                                     precision_digits=digits)
+            prices[sl] = self._lgd_inr_round_trip(float_round(
+                row_rate * sl._lgd_row_carat(), precision_digits=digits))
         return prices
+
+    def _lgd_inr_round_trip(self, amount):
+        self.ensure_one()
+        if self.lgd_show_inr_rate and self.lgd_inr_rate:
+            return lgd_inr_round_trip(amount, round(1.0 / self.lgd_inr_rate, 4))
+        return amount
 
     def _lgd_size_rows(self):
         """The Quantity & Size rows, when they are what this RFQ is sized by.
@@ -813,7 +820,7 @@ class CustomerRfq(models.Model):
                  'size_line_ids', 'size_line_ids.quantity',
                  'size_line_ids.unit_type',
                  'size_line_ids.carat_per_piece', 'lgd_pieces_per_carat',
-                 'size_line_ids.costing')
+                 'size_line_ids.costing', 'lgd_inr_rate')
     def _compute_pricing_totals(self):
         """Compute the full pricing breakdown for each RFQ record.
         Formula
@@ -922,9 +929,9 @@ class CustomerRfq(models.Model):
                 if stone_count:
                     digits = self.env['decimal.precision'].precision_get(
                         'Product Price')
-                    rec.order_total = float_round(
+                    rec.order_total = rec._lgd_inr_round_trip(float_round(
                         rec.order_total / stone_count,
-                        precision_digits=digits) * stone_count
+                        precision_digits=digits)) * stone_count
 
             # Per-stone money is the quote divided across its stones: every
             # line's price_unit on the legacy and parcel paths, the average stone on size rows.

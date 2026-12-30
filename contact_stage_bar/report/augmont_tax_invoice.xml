@@ -412,6 +412,11 @@
                 <t t-set="cur" t-value="company.currency_id if fx else doc.currency_id"/>
                 <t t-set="fx" t-value="fx or 1.0"/>
                 <t t-set="sym" t-value="cur.symbol or ''"/>
+                <t t-set="inr_rt"
+                   t-value="(doc._lgd_offline_inr_rate() or 0.0) if (fx == 1.0 and doc.currency_id.name == 'INR' and company.currency_id == doc.currency_id) else 0.0"/>
+                <t t-set="inr_rt" t-value="inr_rt if inr_rt and inr_rt != 1.0 else 0.0"/>
+                <t t-set="rows" t-value="(doc._lgd_slip_rows(lines, inr_rt)) if inr_rt else rows"/>
+                <t t-set="fx" t-value="inr_rt or fx"/>
 
                 <!-- GST split. within_maharashtra gives CGST + SGST, else IGST.
                      The halves are derived, not rounded independently: rounding
@@ -431,6 +436,7 @@
                      and a plain re-sum of the lines would drop it. -->
                 <t t-set="base"
                    t-value="sum(lines.mapped('price_subtotal')) + (doc.shipping_charges or 0.0)"/>
+                <t t-set="base" t-value="(sum(r['amount'] for r in rows) + doc.currency_id.round((doc.shipping_charges or 0.0) / inr_rt)) if inr_rt else base"/>
 
                 <t t-set="tax_pct"
                    t-value="round(sum((sum(t.children_tax_ids.mapped('amount')) if t.amount_type == 'group' else t.amount) for t in lines.tax_id), 2)"/>
@@ -439,8 +445,9 @@
                 <t t-set="half_pct" t-value="round(tax_pct / 2.0, 2)"/>
 
                 <t t-set="posted_tax" t-value="sum(lines.mapped('price_tax'))"/>
+                <t t-set="posted_tax" t-value="(posted_tax / inr_rt) if inr_rt else posted_tax"/>
                 <t t-set="tax_src"
-                   t-value="round(base * tax_pct / 100.0, 2) if tax_pct else posted_tax"/>
+                   t-value="doc.currency_id.round(base * tax_pct / 100.0) if tax_pct else posted_tax"/>
                 <t t-set="tax_src"
                    t-value="tax_src if abs(tax_src - posted_tax) &lt;= 0.01 * len(lines) + 0.005 else posted_tax"/>
 
@@ -448,11 +455,10 @@
 
                 <t t-set="intra" t-value="doc.gst_treatment == 'within_maharashtra'"/>
 
-                <t t-set="fx_unrounded_tax" t-value="doc.order_source == 'offline' and fx != 1.0"/>
                 <t t-set="amt_tax"
-                   t-value="cur.round(base * tax_pct / 100.0 * fx) if fx_unrounded_tax else round(tax_src * fx, 2)"/>
+                   t-value="cur.round(tax_src * fx)"/>
                 <t t-set="amt_total"
-                   t-value="cur.round((base + base * tax_pct / 100.0) * fx) if fx_unrounded_tax else round((base + tax_src) * fx, 2)"/>
+                   t-value="cur.round((base + tax_src) * fx)"/>
                 <t t-set="cgst" t-value="round(amt_tax / 2.0, 2) if intra else 0.0"/>
                 <t t-set="sgst" t-value="(amt_tax - cgst) if intra else 0.0"/>
                 <t t-set="igst" t-value="0.0 if intra else amt_tax"/>

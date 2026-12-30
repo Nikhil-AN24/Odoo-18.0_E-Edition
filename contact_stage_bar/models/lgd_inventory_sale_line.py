@@ -5,6 +5,7 @@ from collections import defaultdict
 from odoo import _, api, fields, models
 from .lgd_ops_mixin import lgd_notify, lgd_responsible_user
 from odoo.exceptions import AccessError, UserError
+from odoo.tools.float_utils import float_round
 
 _logger = logging.getLogger(__name__)
 
@@ -52,7 +53,7 @@ def lgd_carat_text(carats):
     return text[:-1] if text.endswith('0') else text
 
 
-def lgd_group_slip_rows(lines):
+def lgd_group_slip_rows(lines, usd_rate=0.0):
     if not lines:
         return []
     names = LGD_SLIP_FIELDS[lines._name]
@@ -74,7 +75,9 @@ def lgd_group_slip_rows(lines):
             # merges nothing prints exactly what it printed before.
             'carats_text': carat_text,
             'rate': rate,
-            'amount': line.price_subtotal,
+            'amount': (float_round(line.price_subtotal / usd_rate,
+                                   precision_digits=2)
+                       if usd_rate else line.price_subtotal),
             'count': 1,
         }
         key = None if certificate else (
@@ -110,6 +113,10 @@ def lgd_group_slip_rows(lines):
         first['amount'] += row['amount']
         first['count'] += 1
         first['carats_text'] = lgd_carat_text(first['carats'])
+    if usd_rate:
+        for row in rows:
+            row['rate'] = (row['amount'] / row['carats'] if row['carats']
+                           else row['rate'] / usd_rate)
     return rows
 
 
